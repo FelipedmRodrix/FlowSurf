@@ -1,0 +1,198 @@
+import {FortalezaSpot} from '../types/surf.ts';
+
+export const FORTALEZA_SPOTS: FortalezaSpot[] = [
+  {
+    id: 'leste-oeste',
+    name: 'Praia do Leste-Oeste',
+    shortName: 'Leste-Oeste',
+    neighborhood: 'Moura Brasil / Av. Leste-Oeste',
+    city: 'Fortaleza',
+    state: 'CE',
+    lat: -3.7158,
+    lon: -38.5432,
+    marineLat: -3.68,
+    marineLon: -38.54,
+    coastalOrientationDeg: 14, // Faces NNE
+    coastalOrientationCardinal: 'NNE',
+    idealSwellDirections: ['N', 'NNE', 'NE'],
+    idealSwellMinDeg: 340,
+    idealSwellMaxDeg: 68,
+    idealWindDirections: ['ESE', 'SE', 'SSE'],
+    idealTide: 'Meia-maré pra cima (Enchendo ou Secando — nem muito seca, nem muito cheia)',
+    tideRuleType: 'meia-pra-cima',
+    idealWindRule: 'Suporta vento moderado de ESE/SE (entra terral/lateral protegido pelos espigões)',
+    fitRuleSummary:
+      'Maré muito cheia não é boa e nem muito seca: funciona melhor de meia-maré pra cima (1,1m a 2,1m). Quando funciona às 05h da manhã, costuma repetir boa condição à tarde por volta das 16h–17h.',
+    bottomType: 'Fundo de areia entre espigões de pedra',
+    level: 'Intermediário',
+    jettyProtection: 0.68,
+    exposureFactor: 0.96,
+    description:
+      'Clássico pico da zona oeste de Fortaleza. Na Leste-Oeste, a maré muito seca fecha rápido no raso e a maré muito cheia engorda a onda; o ponto certo é da meia-maré pra cima.',
+    localTips: [
+      'Quando dá onda às 05h da manhã na meia-maré, o ciclo da maré se repete no fim da tarde (16h–17h) permitindo duas sessões no mesmo dia.',
+      'Evite o pico da maré extremamente cheia (> 2,3m) e o pico da maré muito seca (< 0,9m).',
+    ],
+    hazards: [
+      'Espigões de pedra nas laterais das valas',
+      'Fundo raso e fechadeira quando a maré seca demais',
+    ],
+    imageUrl: '/src/assets/images/praia_leste_oeste_fortaleza_1796223479918.jpg',
+  },
+  {
+    id: 'iracema',
+    name: 'Praia de Iracema',
+    shortName: 'Iracema',
+    neighborhood: 'Ponte Metálica / Ponte dos Ingleses',
+    city: 'Fortaleza',
+    state: 'CE',
+    lat: -3.7186,
+    lon: -38.5152,
+    marineLat: -3.69,
+    marineLon: -38.51,
+    coastalOrientationDeg: 18, // Faces NNE
+    coastalOrientationCardinal: 'NNE',
+    idealSwellDirections: ['N', 'NNE', 'NE'],
+    idealSwellMinDeg: 345,
+    idealSwellMaxDeg: 65,
+    idealWindDirections: ['E', 'ESE', 'SE', 'SSE'],
+    idealTide: 'Meia-maré pra baixo (Secando ou Seca)',
+    tideRuleType: 'meia-pra-baixo',
+    idealWindRule: 'Protegida do vento Leste/Sudeste (entra terral lateral na bancada)',
+    fitRuleSummary:
+      'Funciona melhor de meia-maré pra baixo (0,3m a 1,4m — Seca ou Secando), quando a bancada da Ponte ganha força e parede.',
+    bottomType: 'Bancada mista de areia e recife (Ponte Metálica / Ingleses)',
+    level: 'Intermediário a Avançado',
+    jettyProtection: 0.78,
+    exposureFactor: 0.92,
+    description:
+      'Pico urbano tradicional de Fortaleza. Precisa da maré de meia pra baixo para a ondulação tocar na bancada e levantar ondas alinhadas e com pressão.',
+    localTips: [
+      'Na maré cheia a onda fica gorda e perde força; espere a maré descer de meia-maré para baixo.',
+      'Excelente abrigo contra o vento leste/sudeste.',
+    ],
+    hazards: [
+      'Pilastras e cabeças de pedra expostas na maré muito seca',
+      'Crowd concentrado no pico principal',
+    ],
+    imageUrl: '/src/assets/images/praia_de_iracema_fortaleza_1796223477759.jpg',
+  },
+  {
+    id: 'crush',
+    name: 'Praia dos Crush (Portão)',
+    shortName: 'Crush / Portão',
+    neighborhood: 'Meireles / Espigão da Rui Barbosa (Portão)',
+    city: 'Fortaleza',
+    state: 'CE',
+    lat: -3.7205,
+    lon: -38.5085,
+    marineLat: -3.69,
+    marineLon: -38.5,
+    coastalOrientationDeg: 16, // Faces NNE
+    coastalOrientationCardinal: 'NNE',
+    idealSwellDirections: ['N', 'NNE', 'NE', 'ENE'],
+    idealSwellMinDeg: 350,
+    idealSwellMaxDeg: 70,
+    idealWindDirections: ['E', 'ESE', 'SE'],
+    idealTide: 'Meia-maré pra baixo (Secando ou Seca)',
+    tideRuleType: 'meia-pra-baixo',
+    idealWindRule: 'Muito protegida do vento pelo Espigão da Rui Barbosa',
+    fitRuleSummary:
+      'O Portão / Crush funciona melhor de meia-maré pra baixo (0,3m a 1,4m), quando o banco ao lado do espigão forma ondas mais longas e com força.',
+    bottomType: 'Fundo de areia e pedras abrigado pelo Espigão',
+    level: 'Iniciante a Intermediário',
+    jettyProtection: 0.86,
+    exposureFactor: 0.88,
+    description:
+      'Conhecido pelos surfistas locais como Portão / Praia dos Crush. Fica colado ao Espigão da Rui Barbosa e funciona muito melhor de meia-maré para seca.',
+    localTips: [
+      'De meia-maré pra baixo as séries ganham parede ao lado do espigão.',
+      'Salva a sessão quando o vento está forte nas praias abertas.',
+    ],
+    hazards: [
+      'Pedras do espigão na lateral direita',
+      'Fundo raso na maré seca extrema',
+    ],
+    imageUrl: '/src/assets/images/praia_dos_crush_fortaleza_1796223489498.jpg',
+  },
+  {
+    id: 'barra-do-ceara',
+    name: 'Barra do Ceará',
+    shortName: 'Barra do Ceará',
+    neighborhood: 'Barra do Ceará (Foz do Rio Ceará)',
+    city: 'Fortaleza',
+    state: 'CE',
+    lat: -3.6978,
+    lon: -38.5875,
+    marineLat: -3.67,
+    marineLon: -38.58,
+    coastalOrientationDeg: 12, // Faces NNE
+    coastalOrientationCardinal: 'NNE',
+    idealSwellDirections: ['N', 'NNE', 'NE'],
+    idealSwellMinDeg: 340,
+    idealSwellMaxDeg: 65,
+    idealWindDirections: ['ESE', 'SE', 'SSE'],
+    idealTide: 'Meia-maré pra baixo (Secando ou Seca)',
+    tideRuleType: 'meia-pra-baixo',
+    idealWindRule: 'Prefere vento fraco a moderado pela manhã',
+    fitRuleSummary:
+      'Funciona melhor de meia-maré pra baixo (0,3m a 1,4m), quando as bancadas de areia e recife da Barra quebram com extensão e parede.',
+    bottomType: 'Bancadas de areia e recife próximo à foz',
+    level: 'Iniciante a Intermediário',
+    jettyProtection: 0.58,
+    exposureFactor: 0.93,
+    description:
+      'Pico tradicional no extremo oeste de Fortaleza. Assim como Iracema e Portão, as valas da Barra do Ceará funcionam melhor da meia-maré para baixo.',
+    localTips: [
+      'Procure os horários de maré secando ou seca com swell de Norte/Nordeste.',
+      'Cedo da manhã o vento é mais fraco e a formação fica bem alinhada.',
+    ],
+    hazards: [
+      'Correnteza da foz do rio na vazante forte',
+      'Bancadas de pedra em trechos rasos',
+    ],
+    imageUrl: '/src/assets/images/praia_leste_oeste_fortaleza_1796223479918.jpg',
+  },
+  {
+    id: 'futuro',
+    name: 'Praia do Futuro',
+    shortName: 'Futuro',
+    neighborhood: 'Praia do Futuro',
+    city: 'Fortaleza',
+    state: 'CE',
+    lat: -3.7385,
+    lon: -38.4528,
+    marineLat: -3.71,
+    marineLon: -38.43,
+    coastalOrientationDeg: 62, // Faces ENE
+    coastalOrientationCardinal: 'ENE',
+    idealSwellDirections: ['NNE', 'NE', 'ENE', 'E'],
+    idealSwellMinDeg: 15,
+    idealSwellMaxDeg: 110,
+    idealWindDirections: ['S', 'SSW', 'SW', 'SE'],
+    idealTide: 'Meia-maré (Enchendo ou Secando), desde que sem vento forte',
+    tideRuleType: 'sem-vento-e-correnteza',
+    idealWindRule: 'Só fica boa quando o vento está fraco (≤ 15 km/h) e a correnteza não está forte',
+    fitRuleSummary:
+      'Só fica boa quando não tem vento (vento fraco ≤ 15 km/h) e a correnteza não está forte. Com vento forte o mar fica mexido e com muita correnteza lateral.',
+    bottomType: 'Fundo de areia aberto (Beach break)',
+    level: 'Todos os níveis (depende do vento e correnteza)',
+    jettyProtection: 0.1,
+    exposureFactor: 1.08,
+    description:
+      'Praia aberta que recebe muita ondulação, mas é extremamente sensível ao vento alísio. Só funciona de verdade nas janelas de vento fraco e correnteza controlada (geralmente às 05h–07h30 da manhã).',
+    localTips: [
+      'Se o vento passar de 17 km/h na Praia do Futuro, a correnteza aperta e a onda estraga — migre para Leste-Oeste, Iracema ou Portão.',
+      'Nos dias raros de vento fraco e swell de 10s+, oferece excelentes valas na meia-maré.',
+    ],
+    hazards: [
+      'Correnteza lateral e de retorno muito forte quando o vento sopra',
+      'Mar mexido e sem abrigo de espigões',
+    ],
+    imageUrl: '/src/assets/images/praia_do_futuro_fortaleza_1796223477756.jpg',
+  },
+];
+
+export function getFortalezaSpotById(id: string): FortalezaSpot | undefined {
+  return FORTALEZA_SPOTS.find((spot) => spot.id === id);
+}

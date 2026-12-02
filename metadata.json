@@ -1,0 +1,6 @@
+{
+  "name": "FortalSurf — Previsão de Surf Fortaleza",
+  "description": "Plataforma Web e PWA de previsão de surf e oceanografia exclusiva para as praias de Fortaleza/CE (Praia do Futuro, Iracema, Crush e Leste-Oeste) com resumo inteligente diário, gráficos horários e modo offline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

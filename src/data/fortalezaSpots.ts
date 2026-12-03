@@ -48,8 +48,8 @@ export const FORTALEZA_SPOTS: FortalezaSpot[] = [
     state: 'CE',
     lat: -3.7186,
     lon: -38.5152,
-    marineLat: -3.69,
-    marineLon: -38.51,
+    marineLat: -3.68,
+    marineLon: -38.53,
     coastalOrientationDeg: 18, // Faces NNE
     coastalOrientationCardinal: 'NNE',
     idealSwellDirections: ['N', 'NNE', 'NE'],
@@ -86,8 +86,8 @@ export const FORTALEZA_SPOTS: FortalezaSpot[] = [
     state: 'CE',
     lat: -3.7205,
     lon: -38.5085,
-    marineLat: -3.69,
-    marineLon: -38.5,
+    marineLat: -3.68,
+    marineLon: -38.53,
     coastalOrientationDeg: 16, // Faces NNE
     coastalOrientationCardinal: 'NNE',
     idealSwellDirections: ['N', 'NNE', 'NE', 'ENE'],

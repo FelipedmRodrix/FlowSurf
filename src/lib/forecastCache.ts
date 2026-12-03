@@ -3,8 +3,8 @@ import {
   SpotForecastResponse,
 } from '../types/surf.ts';
 
-const STORAGE_PREFIX = 'fortalsurf_forecast_v2_';
-const OVERVIEW_STORAGE_KEY = 'fortalsurf_overview_v2';
+const STORAGE_PREFIX = 'fortalsurf_forecast_v3_';
+const OVERVIEW_STORAGE_KEY = 'fortalsurf_overview_v3';
 const FAVORITES_KEY = 'fortalsurf_favorites_v2';
 const LAST_SPOT_KEY = 'fortalsurf_selected_spot_v2';
 

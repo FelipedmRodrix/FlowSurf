@@ -497,6 +497,19 @@ export default function App() {
                 const firstWordOfDay =
                   d.summary.dayOfWeekFull.split('-')[0] ||
                   d.summary.dayOfWeekShort;
+                // Compute the best condition across all Fortaleza spots on day idx
+                const bestSummaryOnDayIdx = overviewForecasts
+                  .map((f) => f.days?.[idx]?.summary)
+                  .filter(Boolean)
+                  .sort(
+                    (a, b) =>
+                      (b?.overallQualityScore || 0) -
+                      (a?.overallQualityScore || 0)
+                  )[0];
+                const dayBestCondition =
+                  bestSummaryOnDayIdx?.overallCondition ||
+                  d.summary.overallCondition;
+
                 const chipTitle =
                   idx === 0
                     ? 'Hoje'
@@ -505,8 +518,8 @@ export default function App() {
                       : `${d.summary.dateFormatted} ${firstWordOfDay}`;
                 const chipSubtitle =
                   idx === 0 || idx === 1
-                    ? `${d.summary.dateFormatted} · ${firstWordOfDay}`
-                    : d.summary.overallCondition;
+                    ? `${d.summary.dateFormatted} · ${dayBestCondition}`
+                    : dayBestCondition;
 
                 return (
                   <button
@@ -878,7 +891,7 @@ export default function App() {
                             {summary.sessionWindows.map((win, idx) => (
                               <div
                                 key={`${spot.id}-${win.periodLabel}-${idx}`}
-                                className={`rounded-2xl px-4 py-3 border min-w-[175px] flex flex-col justify-between ${
+                                className={`rounded-2xl px-4 py-3 border min-w-[185px] flex flex-col justify-between ${
                                   summary.isLowQualityDay
                                     ? 'bg-rose-500/10 dark:bg-rose-950/25 border-rose-600/30 dark:border-rose-500/30'
                                     : 'bg-emerald-600/10 dark:bg-emerald-950/30 border-emerald-600/30 dark:border-emerald-500/30'
@@ -886,8 +899,18 @@ export default function App() {
                               >
                                 <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
                                   <span className="flex items-center gap-1">
-                                    <Clock className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                                    Melhor Horário ({win.periodLabel})
+                                    <Clock
+                                      className={`w-3.5 h-3.5 ${
+                                        summary.isLowQualityDay
+                                          ? 'text-rose-700 dark:text-rose-400'
+                                          : 'text-teal-700 dark:text-teal-400'
+                                      }`}
+                                    />
+                                    {summary.maxWaveHeight < 0.5
+                                      ? `Sem Onda (${win.periodLabel})`
+                                      : summary.isLowQualityDay
+                                        ? `Janela Fraca (${win.periodLabel})`
+                                        : `Melhor Horário (${win.periodLabel})`}
                                   </span>
                                 </div>
                                 <div className="text-base font-bold text-zinc-900 dark:text-white font-mono tabular-nums mt-1">

@@ -1037,35 +1037,46 @@ function buildDailySummary(
     ),
   };
 
-  // Top 3 hours of the day determine the peak playable condition of that spot
+  // Top 3 hours of the day determine the peak playable condition of that spot,
+  // but if the day's predominant wave height is < 0.6m or predominant energy < 24 kJ, cap the daily score so a single 1-hour spike doesn't falsely mark a flat day as Regular
   const topScores = [...surfableHours]
     .sort((a, b) => b.qualityScore - a.qualityScore)
     .slice(0, 3);
-  const overallQualityScore = Number(
+  const rawOverallScore = Number(
     (
       topScores.reduce((acc, h) => acc + h.qualityScore, 0) /
       Math.max(1, topScores.length)
     ).toFixed(1)
   );
+  const overallQualityScore =
+    predominantWaveHeight < 0.6 || predominantWaveEnergyKj < 24
+      ? Number(Math.min(4.1, rawOverallScore).toFixed(1))
+      : rawOverallScore;
 
   let overallCondition: SurfConditionLabel = 'Baixa Qualidade';
   if (
     overallQualityScore >= 7.6 &&
+    predominantWaveHeight >= 0.7 &&
     bestHour.waveHeight >= 0.8 &&
-    bestHour.waveEnergyKj >= 55 &&
+    predominantWaveEnergyKj >= 34 &&
+    bestHour.waveEnergyKj >= 50 &&
     bestHour.tideFitScore > 0
   ) {
     overallCondition = 'Excelente';
   } else if (
     overallQualityScore >= 6.2 &&
+    predominantWaveHeight >= 0.6 &&
     bestHour.waveHeight >= 0.65 &&
-    bestHour.waveEnergyKj >= 38 &&
+    predominantWaveEnergyKj >= 28 &&
+    bestHour.waveEnergyKj >= 36 &&
     bestHour.tideFitScore >= 0
   ) {
     overallCondition = 'Boa';
   } else if (
     overallQualityScore >= 4.8 &&
+    predominantWaveHeight >= 0.6 &&
     bestHour.waveHeight >= 0.6 &&
+    predominantWaveEnergyKj >= 24 &&
     bestHour.waveEnergyKj >= 28
   ) {
     overallCondition = 'Regular';

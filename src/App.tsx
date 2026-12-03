@@ -52,6 +52,7 @@ import {
 } from './components/DayForecastSection.tsx';
 import {HourDetailModal} from './components/HourDetailModal.tsx';
 import {FortalezaCoastMap} from './components/FortalezaCoastMap.tsx';
+import {TideTableChart} from './components/TideTableChart.tsx';
 
 type NavTab = 'inicio' | 'praias' | 'previsao' | 'mapa' | 'favoritos';
 type ThemeMode = 'dark' | 'light';
@@ -439,16 +440,17 @@ export default function App() {
           </div>
         )}
 
-        {/* 14-DAY DATE FILTER STRIP with Drag-to-Scroll and Left/Right Arrow Buttons */}
+        {/* 14-DAY DATE FILTER STRIP with Coastal Swell Power Colors, Drag-to-Scroll and Left/Right Arrow Buttons */}
         <section
-          aria-label="Filtro por data para os próximos 14 dias"
-          className="space-y-2"
+          aria-label="Filtro por data para os próximos 14 dias colorido pela potência do swell na costa"
+          className="space-y-2.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-zinc-700 dark:text-zinc-300">
               <Calendar className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
               <span>
-                Escolha a Data da Previsão (Arraste para o lado ou use as setas):
+                Radar de Swell na Costa por Data (Arraste para o lado ou use as
+                setas):
               </span>
             </div>
             {activeDay && (
@@ -462,6 +464,37 @@ export default function App() {
             )}
           </div>
 
+          {/* 6-Color Coastal Swell Power Legend */}
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] font-medium">
+            <span className="text-zinc-500 dark:text-zinc-400 mr-0.5">
+              Potência do mar na costa:
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-sky-500/15 dark:bg-sky-950/70 border border-sky-500/40 text-sky-900 dark:text-sky-200">
+              <span className="w-2 h-2 rounded-full bg-sky-500 shrink-0" />
+              Azul: Mar Baixo
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-white dark:bg-zinc-200 border border-zinc-300 dark:border-zinc-400 text-zinc-900">
+              <span className="w-2 h-2 rounded-full bg-zinc-500 shrink-0" />
+              Branca: Fraco / Subindo
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-400/25 dark:bg-amber-500/25 border border-amber-500/60 text-amber-950 dark:text-amber-200">
+              <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+              Amarelo: Já Tem Onda
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-orange-500/25 dark:bg-orange-500/30 border border-orange-500/60 text-orange-950 dark:text-orange-200">
+              <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
+              Laranja: Swell na Costa
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-red-600/25 dark:bg-red-600/30 border border-red-600/60 text-red-950 dark:text-red-200">
+              <span className="w-2 h-2 rounded-full bg-red-600 shrink-0" />
+              Vermelho: Mar Gigante
+            </span>
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-purple-600/25 dark:bg-purple-600/30 border border-purple-500/60 text-purple-950 dark:text-purple-200">
+              <span className="w-2 h-2 rounded-full bg-purple-500 shrink-0" />
+              Roxo: Swell Épico
+            </span>
+          </div>
+
           <div className="relative flex items-center gap-2">
             {/* Left Scroll Arrow Button */}
             <button
@@ -470,7 +503,7 @@ export default function App() {
               disabled={!canScrollDatesLeft}
               aria-label="Rolar datas para a esquerda"
               title="Rolar datas para a esquerda"
-              className={`min-h-[48px] min-w-[40px] rounded-2xl border flex items-center justify-center transition-all shrink-0 ${
+              className={`min-h-[54px] min-w-[40px] rounded-2xl border flex items-center justify-center transition-all shrink-0 ${
                 canScrollDatesLeft
                   ? 'bg-[#faf7f2] dark:bg-[#202226] border-[#dcd3c2] dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 hover:bg-[#ebe4d5] dark:hover:bg-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-700 cursor-pointer shadow-2xs'
                   : 'bg-[#faf7f2]/40 dark:bg-[#202226]/40 border-[#dcd3c2]/50 dark:border-zinc-800/50 text-zinc-400 dark:text-zinc-600 cursor-not-allowed opacity-50'
@@ -487,7 +520,7 @@ export default function App() {
               onMouseMove={handleDateStripMouseMove}
               onMouseUp={handleDateStripMouseUpOrLeave}
               onMouseLeave={handleDateStripMouseUpOrLeave}
-              className={`flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar py-1 select-none ${
+              className={`flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar py-1.5 px-0.5 select-none ${
                 isDraggingDates ? 'cursor-grabbing' : 'cursor-grab'
               }`}
             >
@@ -497,18 +530,155 @@ export default function App() {
                 const firstWordOfDay =
                   d.summary.dayOfWeekFull.split('-')[0] ||
                   d.summary.dayOfWeekShort;
-                // Compute the best condition across all Fortaleza spots on day idx
-                const bestSummaryOnDayIdx = overviewForecasts
-                  .map((f) => f.days?.[idx]?.summary)
-                  .filter(Boolean)
-                  .sort(
-                    (a, b) =>
-                      (b?.overallQualityScore || 0) -
-                      (a?.overallQualityScore || 0)
-                  )[0];
-                const dayBestCondition =
-                  bestSummaryOnDayIdx?.overallCondition ||
-                  d.summary.overallCondition;
+
+                // Evaluate coastal swell power AND actual surfable condition across Fortaleza spots on day idx
+                const summariesOnDay = overviewForecasts
+                  .map((f) => ({
+                    spotId: f.spot.id,
+                    summary: f.days?.[idx]?.summary,
+                  }))
+                  .filter((item) => Boolean(item.summary));
+
+                const northShoreSummaries = summariesOnDay.filter(
+                  (item) => item.spotId !== 'futuro'
+                );
+
+                // Check if at least one Fortaleza beach actually has surfable conditions (Regular, Boa, or Excelente) on this day
+                const surfableSummariesOnDay = summariesOnDay.filter(
+                  (item) =>
+                    item.summary &&
+                    !item.summary.isLowQualityDay &&
+                    item.summary.overallCondition !== 'Baixa Qualidade'
+                );
+                const hasSurfableBeachOnDay = surfableSummariesOnDay.length > 0;
+
+                // Use the surfable spots if any exist on this day, otherwise use the north-shore spots to measure low/rising sea
+                const referencePool =
+                  surfableSummariesOnDay.length > 0
+                    ? surfableSummariesOnDay
+                    : northShoreSummaries.length > 0
+                      ? northShoreSummaries
+                      : summariesOnDay;
+
+                const peakNorthEnergyKj =
+                  referencePool.length > 0
+                    ? Math.max(
+                        ...referencePool.map(
+                          (item) => item.summary?.predominantWaveEnergyKj || 0
+                        )
+                      )
+                    : d.summary.predominantWaveEnergyKj;
+
+                const peakNorthWaveHeight =
+                  referencePool.length > 0
+                    ? Math.max(
+                        ...referencePool.map(
+                          (item) => item.summary?.predominantWaveHeight || 0
+                        )
+                      )
+                    : d.summary.predominantWaveHeight;
+
+                // Classify day into the 6 requested swell power color tiers:
+                // CRITICAL RULE: If all beaches on this day are "Baixa Qualidade" (!hasSurfableBeachOnDay),
+                // the day MUST NEVER be Amarelo, Laranja, Vermelho, or Roxo — only Azul (Mar Baixo) or Branca (Fraco / Subindo),
+                // even if the same color repeats for several days in a row.
+                // 1. Azul: Mar baixo (condição baixa, < 0.4m e < 12 kJ)
+                // 2. Branca: Melhorou um pouco mas ainda ruim (condição baixa com 0.4m–0.5m ou 12–27 kJ)
+                // 3. Amarelo: Já tem onda (dia com praia surfável Regular/Boa, 0.6m–0.9m ou >= 24 kJ)
+                // 4. Laranja: Swell na costa (dia surfável com 1.0m–1.4m ou >= 65 kJ)
+                // 5. Vermelho: Mar gigante (dia surfável com 1.5m–1.9m ou >= 145 kJ)
+                // 6. Roxo: Swell épico (dia surfável com >= 2.0m ou >= 260 kJ)
+                let swellTier: {
+                  label: string;
+                  dotClass: string;
+                  cardClass: string;
+                  selectedClass: string;
+                  subTextClass: string;
+                };
+
+                if (
+                  hasSurfableBeachOnDay &&
+                  (peakNorthWaveHeight >= 2.0 || peakNorthEnergyKj >= 260)
+                ) {
+                  swellTier = {
+                    label: 'Swell Épico',
+                    dotClass: 'bg-purple-300',
+                    cardClass:
+                      'bg-purple-600/25 dark:bg-purple-900/55 border-purple-500/70 dark:border-purple-400/70 text-purple-950 dark:text-purple-100 hover:bg-purple-600/35',
+                    selectedClass:
+                      'bg-purple-700 dark:bg-purple-700 border-purple-950 dark:border-white text-white ring-2 ring-purple-500/70 dark:ring-purple-300 shadow-sm',
+                    subTextClass: isSelected
+                      ? 'text-purple-100'
+                      : 'text-purple-900 dark:text-purple-200',
+                  };
+                } else if (
+                  hasSurfableBeachOnDay &&
+                  (peakNorthWaveHeight >= 1.5 || peakNorthEnergyKj >= 145)
+                ) {
+                  swellTier = {
+                    label: 'Mar Gigante',
+                    dotClass: 'bg-red-300',
+                    cardClass:
+                      'bg-red-600/25 dark:bg-red-900/55 border-red-500/70 dark:border-red-400/70 text-red-950 dark:text-red-100 hover:bg-red-600/35',
+                    selectedClass:
+                      'bg-red-600 dark:bg-red-600 border-red-950 dark:border-white text-white ring-2 ring-red-500/70 dark:ring-red-300 shadow-sm',
+                    subTextClass: isSelected
+                      ? 'text-red-100'
+                      : 'text-red-900 dark:text-red-200',
+                  };
+                } else if (
+                  hasSurfableBeachOnDay &&
+                  (peakNorthWaveHeight >= 1.0 || peakNorthEnergyKj >= 65)
+                ) {
+                  swellTier = {
+                    label: 'Swell na Costa',
+                    dotClass: 'bg-orange-300',
+                    cardClass:
+                      'bg-orange-500/25 dark:bg-orange-900/55 border-orange-500/70 dark:border-orange-400/70 text-orange-950 dark:text-orange-100 hover:bg-orange-500/35',
+                    selectedClass:
+                      'bg-orange-600 dark:bg-orange-500 border-orange-950 dark:border-white text-white ring-2 ring-orange-500/70 dark:ring-orange-200 shadow-sm',
+                    subTextClass: isSelected
+                      ? 'text-orange-100'
+                      : 'text-orange-900 dark:text-orange-200',
+                  };
+                } else if (hasSurfableBeachOnDay) {
+                  swellTier = {
+                    label: 'Já Tem Onda',
+                    dotClass: 'bg-amber-500 dark:bg-amber-300',
+                    cardClass:
+                      'bg-amber-400/30 dark:bg-amber-500/25 border-amber-500/80 dark:border-amber-400/70 text-amber-950 dark:text-amber-100 hover:bg-amber-400/45',
+                    selectedClass:
+                      'bg-amber-400 dark:bg-amber-400 border-amber-950 dark:border-white text-zinc-950 ring-2 ring-amber-500/80 dark:ring-amber-200 shadow-sm',
+                    subTextClass: isSelected
+                      ? 'text-zinc-900'
+                      : 'text-amber-900 dark:text-amber-200',
+                  };
+                } else if (
+                  peakNorthWaveHeight >= 0.4 ||
+                  peakNorthEnergyKj >= 12
+                ) {
+                  swellTier = {
+                    label: 'Fraco / Subindo',
+                    dotClass: 'bg-zinc-500',
+                    cardClass:
+                      'bg-white dark:bg-zinc-100 border-zinc-300 dark:border-zinc-300 text-zinc-900 hover:border-zinc-500',
+                    selectedClass:
+                      'bg-white dark:bg-white border-zinc-950 dark:border-teal-400 text-zinc-950 ring-2 ring-zinc-900 dark:ring-teal-400 shadow-sm',
+                    subTextClass: 'text-zinc-600',
+                  };
+                } else {
+                  swellTier = {
+                    label: 'Mar Baixo',
+                    dotClass: 'bg-sky-400',
+                    cardClass:
+                      'bg-sky-500/20 dark:bg-sky-950/75 border-sky-500/55 dark:border-sky-500/50 text-sky-950 dark:text-sky-100 hover:bg-sky-500/30',
+                    selectedClass:
+                      'bg-sky-700 dark:bg-sky-600 border-sky-950 dark:border-white text-white ring-2 ring-sky-500/70 dark:ring-sky-300 shadow-sm',
+                    subTextClass: isSelected
+                      ? 'text-sky-100'
+                      : 'text-sky-800 dark:text-sky-300',
+                  };
+                }
 
                 const chipTitle =
                   idx === 0
@@ -516,10 +686,13 @@ export default function App() {
                     : idx === 1
                       ? 'Amanhã'
                       : `${d.summary.dateFormatted} ${firstWordOfDay}`;
+                const waveMetricText = `${peakNorthWaveHeight
+                  .toFixed(1)
+                  .replace('.', ',')}m · ${peakNorthEnergyKj}kJ`;
                 const chipSubtitle =
                   idx === 0 || idx === 1
-                    ? `${d.summary.dateFormatted} · ${dayBestCondition}`
-                    : dayBestCondition;
+                    ? `${d.summary.dateFormatted} · ${swellTier.label}`
+                    : `${swellTier.label} (${waveMetricText})`;
 
                 return (
                   <button
@@ -533,23 +706,22 @@ export default function App() {
                       setSelectedDayIndex(idx);
                       setShowAllDaysStacked(false);
                     }}
-                    className={`min-h-[48px] px-4 py-2 rounded-2xl border text-left transition-all shrink-0 flex flex-col justify-center ${
+                    className={`min-h-[54px] px-4 py-2 rounded-2xl border text-left transition-all shrink-0 flex flex-col justify-center ${
                       isDraggingDates ? 'cursor-grabbing' : 'cursor-pointer'
                     } ${
-                      isSelected
-                        ? 'bg-zinc-900 border-zinc-900 text-[#faf7f2] dark:bg-zinc-800 dark:border-teal-400 dark:text-white shadow-xs'
-                        : 'bg-[#faf7f2] dark:bg-[#202226] border-[#dcd3c2] dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-zinc-400 dark:hover:border-zinc-700 hover:text-zinc-950 dark:hover:text-white'
+                      isSelected ? swellTier.selectedClass : swellTier.cardClass
                     }`}
                   >
-                    <div className="text-xs font-bold whitespace-nowrap">
-                      {chipTitle}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold whitespace-nowrap">
+                        {chipTitle}
+                      </span>
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${swellTier.dotClass}`}
+                      />
                     </div>
                     <div
-                      className={`text-[11px] font-mono whitespace-nowrap mt-0.5 ${
-                        isSelected
-                          ? 'text-teal-300 dark:text-teal-300'
-                          : 'text-zinc-500 dark:text-zinc-400'
-                      }`}
+                      className={`text-[11px] font-mono whitespace-nowrap mt-0.5 font-semibold ${swellTier.subTextClass}`}
                     >
                       {chipSubtitle}
                     </div>
@@ -565,7 +737,7 @@ export default function App() {
               disabled={!canScrollDatesRight}
               aria-label="Rolar datas para a direita"
               title="Rolar datas para a direita"
-              className={`min-h-[48px] min-w-[40px] rounded-2xl border flex items-center justify-center transition-all shrink-0 ${
+              className={`min-h-[54px] min-w-[40px] rounded-2xl border flex items-center justify-center transition-all shrink-0 ${
                 canScrollDatesRight
                   ? 'bg-[#faf7f2] dark:bg-[#202226] border-[#dcd3c2] dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 hover:bg-[#ebe4d5] dark:hover:bg-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-700 cursor-pointer shadow-2xs'
                   : 'bg-[#faf7f2]/40 dark:bg-[#202226]/40 border-[#dcd3c2]/50 dark:border-zinc-800/50 text-zinc-400 dark:text-zinc-600 cursor-not-allowed opacity-50'
@@ -792,6 +964,21 @@ export default function App() {
                 </div>
               )}
             </section>
+
+            {/* INTERACTIVE SURFGURU-STYLE TIDE TABLE CHART FOR THE SELECTED DAY */}
+            {activeDay && (
+              <TideTableChart
+                day={activeDay}
+                prevDay={
+                  safeDayIndex > 0 ? referenceDays[safeDayIndex - 1] : undefined
+                }
+                nextDay={
+                  safeDayIndex + 1 < referenceDays.length
+                    ? referenceDays[safeDayIndex + 1]
+                    : undefined
+                }
+              />
+            )}
 
             {/* 2. CADA PRAIA DE FORTALEZA COM SUA CONDIÇÃO E MELHORES HORÁRIOS NAQUELE DIA */}
             <section className="space-y-3.5">

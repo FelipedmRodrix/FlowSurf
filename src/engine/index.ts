@@ -39,7 +39,9 @@ export function analyzeHourlyCondition(
 
   const currentStrength = classifyCoastalCurrent(
     wind.speedKmh,
+    wind.gustsKmh,
     swell.waveHeightM,
+    swell.windWaveHeightM,
     oceanCurrentKmh,
     rule
   );

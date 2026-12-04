@@ -74,6 +74,8 @@ function buildFallbackAnalysisForHour(
       windDirectionDeg: h.windDirectionDeg,
       waveHeightM: h.waveHeight,
       swellHeightM: h.swellHeight,
+      windWaveHeightM: h.windWaveHeight,
+      windWavePeriodS: h.windWavePeriod,
       swellPeriodS: h.swellPeriod,
       swellDirectionDeg: h.swellDirectionDeg,
       tideHeightM: h.tideHeight,
@@ -461,8 +463,8 @@ export const SmartSurfRankingPanel: React.FC<SmartSurfRankingPanelProps> = ({
                   : '--'}
               </div>
               <div className="font-mono text-[11px] text-zinc-600 dark:text-zinc-400 mt-0.5">
-                {featuredAnalysis.swell.directionCardinal} (
-                {featuredAnalysis.swell.directionClass})
+                {featuredAnalysis.swell.directionCardinal} ·{' '}
+                {featuredAnalysis.swell.seaState}
               </div>
             </div>
 

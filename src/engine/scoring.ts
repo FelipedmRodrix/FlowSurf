@@ -138,37 +138,49 @@ export function calculateSurfScore(params: {
       }
     }
 
-    // Gust penalties (rajadas prejudiciais)
-    if (wind.gustImpact === 'Prejudicial') {
-      const gustPenalty = isOpenBeach ? 10 : 7;
+    // Gust penalties (rajadas prejudiciais) — now properly enforce critical blockers and hard caps!
+    if (wind.gustImpact === 'Prejudicial' && wind.gustsKmh !== null) {
+      const gustPenalty = isOpenBeach ? 12 : 8;
+      const isGustBlocker =
+        (isOpenBeach && wind.gustsKmh >= rule.wind.gustCriticalKmh) ||
+        wind.gustsKmh >= rule.wind.gustCriticalKmh + 6;
+      const msg = `Rajadas fortes (${wind.gustsKmh} km/h) desorganizam a parede da onda e mexem o mar.`;
       penalties.push({
         code: 'WIND_GUSTS_SEVERE',
         factor: 'vento',
         pointsDeducted: gustPenalty,
-        reason: `Rajadas fortes (${wind.gustsKmh} km/h) desorganizam a parede da onda.`,
-        isCriticalBlocker: isOpenBeach && (wind.gustsKmh ?? 0) >= rule.wind.gustCriticalKmh,
+        reason: msg,
+        isCriticalBlocker: isGustBlocker,
       });
-      if (isOpenBeach && (wind.gustsKmh ?? 0) >= rule.wind.gustCriticalKmh) {
+      if (isGustBlocker) {
         windCritical = true;
+        criticalBlockers.push(msg);
+        applyCap(isOpenBeach ? 38 : 44);
+      } else {
+        applyCap(54);
       }
-    } else if (wind.gustImpact === 'Moderado') {
+    } else if (wind.gustImpact === 'Moderado' && wind.gustsKmh !== null) {
       penalties.push({
         code: 'WIND_GUSTS_MODERATE',
         factor: 'vento',
-        pointsDeducted: 3,
+        pointsDeducted: isOpenBeach ? 5 : 3,
         reason: `Rajadas moderadas (${wind.gustsKmh} km/h) deixam a superfície irregular.`,
         isCriticalBlocker: false,
       });
     }
 
-    // Critical open-beach chop / strong onshore blocker
+    // Critical open-beach chop / onshore wind + current blocker
     if (
       isOpenBeach &&
       (wind.speedKmh > rule.wind.criticalMaxSpeedKmh ||
-        (wind.speedKmh > rule.wind.moderateMaxSpeedKmh &&
+        ((wind.orientation === 'Maral Moderado' ||
+          wind.orientation === 'Maral Forte') &&
+          (wind.speedKmh >= rule.wind.idealMaxSpeedKmh ||
+            (wind.gustsKmh ?? 0) >= rule.wind.gustCriticalKmh)) ||
+        (wind.speedKmh > rule.wind.idealMaxSpeedKmh &&
           currentStrength === 'Correnteza Forte'))
     ) {
-      const msg = `Vento forte (${wind.speedKmh} km/h) e ${currentStrength.toLowerCase()} prejudicam severamente as bancadas abertas de ${rule.shortName}.`;
+      const msg = `Vento ${wind.orientation.toLowerCase()} (${wind.speedKmh} km/h${wind.gustsKmh ? `, rajadas ${wind.gustsKmh} km/h` : ''}) e ${currentStrength.toLowerCase()} deixam ${rule.shortName} mexida.`;
       penalties.push({
         code: 'OPEN_BEACH_WIND_BLOCKER',
         factor: 'vento',
@@ -177,17 +189,30 @@ export function calculateSurfScore(params: {
         isCriticalBlocker: true,
       });
       criticalBlockers.push(msg);
-      applyCap(42);
-    } else if (wind.orientation === 'Maral Forte' && effSpeed > rule.wind.moderateMaxSpeedKmh) {
+      applyCap(40);
+    } else if (
+      wind.orientation === 'Maral Forte' &&
+      effSpeed > rule.wind.moderateMaxSpeedKmh
+    ) {
       const msg = `Vento maral forte (${wind.speedKmh} km/h ${wind.directionCardinal}) mexendo a formação das ondas.`;
       penalties.push({
         code: 'STRONG_ONSHORE',
         factor: 'vento',
-        pointsDeducted: 9,
+        pointsDeducted: 10,
         reason: msg,
+        isCriticalBlocker: true,
+      });
+      criticalBlockers.push(msg);
+      applyCap(44);
+    } else if (currentStrength === 'Correnteza Forte') {
+      penalties.push({
+        code: 'STRONG_CURRENT',
+        factor: 'corrente',
+        pointsDeducted: isOpenBeach ? 7 : 4,
+        reason: `Correnteza forte dificulta o posicionamento no pico em ${rule.shortName}.`,
         isCriticalBlocker: false,
       });
-      applyCap(54);
+      if (isOpenBeach) applyCap(48);
     }
   }
 
@@ -211,7 +236,35 @@ export function calculateSurfScore(params: {
       isCriticalBlocker: false,
     });
   } else {
-    const h = swell.waveHeightM;
+    const h =
+      swell.seaState === 'Muito Mexido' || swell.seaState === 'Mexido'
+        ? (swell.cleanSwellHeightM ?? swell.waveHeightM)
+        : swell.waveHeightM;
+
+    // Penalize choppy / messy sea state (mar mexido por vaga de vento)
+    if (swell.seaState === 'Muito Mexido') {
+      const chopMsg = `Mar muito mexido (${Math.round(swell.chopRatio * 100)}% de vaga curta de vento), sem parede limpa para surfar.`;
+      penalties.push({
+        code: 'SEA_VERY_CHOPPY',
+        factor: 'ondulacao',
+        pointsDeducted: 12,
+        reason: chopMsg,
+        isCriticalBlocker: true,
+      });
+      criticalBlockers.push(chopMsg);
+      swellCritical = true;
+      applyCap(38);
+    } else if (swell.seaState === 'Mexido') {
+      const chopMsg = `Mar mexido por vagas curtas de vento (${Math.round(swell.chopRatio * 100)}% de chop), reduzindo a formação das ondas.`;
+      penalties.push({
+        code: 'SEA_CHOPPY',
+        factor: 'ondulacao',
+        pointsDeducted: 7,
+        reason: chopMsg,
+        isCriticalBlocker: false,
+      });
+      applyCap(rule.wind.openBeachWindSensitivity >= 0.75 ? 44 : 54);
+    }
 
     if (swell.heightClass === 'Insuficiente') {
       swellHeightRatio = linearRatio(h, 0.1, rule.swell.minSurfableHeightM) * 0.28;

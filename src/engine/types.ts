@@ -19,6 +19,12 @@ export type SwellHeightClass =
 
 export type SwellPeriodClass = 'Curto' | 'Moderado' | 'Bom' | 'Excelente';
 
+export type SeaStateClass =
+  | 'Limpo'
+  | 'Levemente Mexido'
+  | 'Mexido'
+  | 'Muito Mexido';
+
 export type SwellDirectionClass =
   | 'Favorável'
   | 'Parcialmente Favorável'
@@ -130,6 +136,10 @@ export interface MeteorologicalHourInput {
   waveHeightM: number | null;
   /** Primary swell height (meters), null if unavailable */
   swellHeightM: number | null;
+  /** Local short-period wind-wave (chop) height nearshore (meters), optional */
+  windWaveHeightM?: number | null;
+  /** Local short-period wind-wave period (seconds), optional */
+  windWavePeriodS?: number | null;
   /** Dominant swell period (seconds), null if unavailable */
   swellPeriodS: number | null;
   /** Direction FROM which dominant swell arrives (degrees), null if unavailable */
@@ -187,6 +197,12 @@ export interface SwellInterpretation {
   periodClass: SwellPeriodClass;
   waveHeightM: number | null;
   swellHeightM: number | null;
+  /** Effective clean swell height (excluding local short-period wind-wave chop) */
+  cleanSwellHeightM: number | null;
+  windWaveHeightM: number | null;
+  /** Share of wave energy/height coming from short-period wind chop (0 to 1) */
+  chopRatio: number;
+  seaState: SeaStateClass;
   periodS: number | null;
   directionDeg: number | null;
   directionCardinal: string;

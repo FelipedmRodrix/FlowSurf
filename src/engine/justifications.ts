@@ -54,9 +54,20 @@ export function buildRuleJustification(params: {
   // --- SWELL ---
   if (swell.waveHeightM !== null && swell.directionDeg !== null) {
     const hFmt = `${swell.waveHeightM.toFixed(1).replace('.', ',')}m`;
+    if (swell.seaState === 'Muito Mexido') {
+      negativeReasons.push(
+        `Mar muito mexido por vagas curtas de vento (${Math.round(swell.chopRatio * 100)}% de chop), sem formação limpa.`
+      );
+    } else if (swell.seaState === 'Mexido') {
+      negativeReasons.push(
+        `Superfície mexida por ondas de vento (${Math.round(swell.chopRatio * 100)}% de chop).`
+      );
+    }
+
     if (
       swell.directionClass === 'Favorável' &&
-      (swell.heightClass === 'Adequada' || swell.heightClass === 'Forte')
+      (swell.heightClass === 'Adequada' || swell.heightClass === 'Forte') &&
+      swell.seaState !== 'Muito Mexido'
     ) {
       positiveReasons.push(
         `Ondulação de ${swell.directionCardinal} (${hFmt}) com direção compatível e boa formação.`

@@ -28,7 +28,7 @@ const __dirname = path.dirname(__filename);
 
 const CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes validity control
 const CACHE_DIR = path.resolve(__dirname, '.cache');
-const CACHE_FILE = path.join(CACHE_DIR, 'forecasts_v5.json');
+const CACHE_FILE = path.join(CACHE_DIR, 'forecasts_v6.json');
 
 // DHN Hydrographic Zero offset for Porto do Mucuripe (Fortaleza/CE - Station 30540): Mean Sea Level is +1.50m
 const FORTALEZA_DHN_MSL_OFFSET_M = 1.5;
@@ -1129,30 +1129,37 @@ function buildDailySummary(
       : rawOverallScore;
 
   let overallCondition: SurfConditionLabel = 'Baixa Qualidade';
+  const hasAnyRecommendedHour = surfableHours.some(
+    (h) => h.analysis?.breakdown.isRecommended
+  );
+  const hasAnyRegularOrBetterHour = surfableHours.some(
+    (h) => h.condition !== 'Baixa Qualidade'
+  );
+
   if (
-    overallQualityScore >= 7.6 &&
+    hasAnyRecommendedHour &&
+    overallQualityScore >= 7.8 &&
+    bestHour.condition === 'Excelente' &&
     predominantWaveHeight >= 0.7 &&
     bestHour.waveHeight >= 0.8 &&
-    predominantWaveEnergyKj >= 34 &&
     bestHour.waveEnergyKj >= 50 &&
     bestHour.tideFitScore > 0
   ) {
     overallCondition = 'Excelente';
   } else if (
+    hasAnyRecommendedHour &&
     overallQualityScore >= 6.2 &&
-    predominantWaveHeight >= 0.6 &&
+    (bestHour.condition === 'Excelente' || bestHour.condition === 'Boa') &&
     bestHour.waveHeight >= 0.65 &&
-    predominantWaveEnergyKj >= 28 &&
     bestHour.waveEnergyKj >= 36 &&
     bestHour.tideFitScore >= 0
   ) {
     overallCondition = 'Boa';
   } else if (
-    overallQualityScore >= 4.8 &&
-    predominantWaveHeight >= 0.6 &&
+    hasAnyRegularOrBetterHour &&
+    overallQualityScore >= 4.6 &&
     bestHour.waveHeight >= 0.6 &&
-    predominantWaveEnergyKj >= 24 &&
-    bestHour.waveEnergyKj >= 28
+    bestHour.waveEnergyKj >= 26
   ) {
     overallCondition = 'Regular';
   }
@@ -1573,6 +1580,8 @@ async function fetchLiveSpotForecast(
         windDirectionDeg,
         waveHeightM: nearshore.breakingWaveHeight,
         swellHeightM: nearshore.dominantSwellHeight,
+        windWaveHeightM: nearshore.nearshoreWindWaveHeight,
+        windWavePeriodS: Number(wwPeriod.toFixed(1)),
         swellPeriodS: nearshore.dominantSwellPeriod,
         swellDirectionDeg: nearshore.dominantSwellDirDeg,
         offshoreSwellDirectionDeg: Math.round(s1Dir),

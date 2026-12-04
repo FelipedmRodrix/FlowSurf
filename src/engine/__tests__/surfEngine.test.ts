@@ -393,3 +393,32 @@ test('10. Custom rule overrides & calibration observation stats work determinist
   assert.equal(exported.totalRecords, 2);
   assert.equal(exported.calibrationStats.length, 1);
 });
+
+test('11. Real-world Fortaleza calibration: choppy sea + onshore gusts + current must NOT be recommended', () => {
+  // Exact live conditions reported on 2026-12-04 06:00 at Praia do Futuro:
+  // weak 0.6m swell mixed with 0.4m short-period wind-chop, 15 km/h ESE wind with 31 km/h gusts and 0.5 km/h ocean current
+  const choppyFuturo = analyzeHourlyCondition(
+    makeBaseInput({
+      waveHeightM: 1.0,
+      swellHeightM: 0.6,
+      windWaveHeightM: 0.4,
+      windWavePeriodS: 2.9,
+      swellPeriodS: 9.2,
+      swellDirectionDeg: 10,
+      windSpeedKmh: 15,
+      windGustsKmh: 31,
+      windDirectionDeg: 112, // ESE onshore for Praia do Futuro
+      tideHeightM: 0.93,
+      tideSlopeMPerHour: -0.2,
+      oceanCurrentKmh: 0.5,
+    }),
+    'futuro'
+  );
+
+  assert.equal(choppyFuturo.swell.seaState, 'Mexido');
+  assert.equal(choppyFuturo.currentStrength, 'Correnteza Forte');
+  assert.equal(choppyFuturo.breakdown.isRecommended, false);
+  assert.equal(choppyFuturo.breakdown.rating, 'Baixa Qualidade');
+  assert.ok(choppyFuturo.breakdown.finalScore <= 40);
+  assert.ok(choppyFuturo.breakdown.criticalBlockers.length > 0);
+});

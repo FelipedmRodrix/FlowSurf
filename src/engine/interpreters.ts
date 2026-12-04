@@ -11,6 +11,7 @@ import type {
   DataReliabilityLevel,
   DataReliabilityReport,
   MeteorologicalHourInput,
+  SeaStateClass,
   SpotRuleConfig,
   SwellDirectionClass,
   SwellHeightClass,
@@ -224,8 +225,14 @@ export function interpretWind(
     intensity = 'Vento Forte';
   }
 
+  // Incorporate gusts into effective wind speed: strong gusts (35-52 km/h) blow out the surface even near jetties
+  const effectiveRawSpeed =
+    gusts !== null ? speed * 0.65 + Math.max(speed, gusts) * 0.35 : speed;
+  // Jetty protection reduces sheltered wind, but loses effectiveness when gusts are severe (>34 km/h)
+  const gustShelterDamping =
+    gusts !== null && gusts >= 38 ? 0.55 : gusts !== null && gusts >= 30 ? 0.78 : 1.0;
   const effectiveSpeedKmh = roundTo(
-    speed * (1 - rule.jettyProtection * 0.45),
+    effectiveRawSpeed * (1 - rule.jettyProtection * 0.42 * gustShelterDamping),
     1
   );
 
@@ -237,12 +244,12 @@ export function interpretWind(
   if (
     gusts !== null &&
     (gusts >= rule.wind.gustCriticalKmh ||
-      (gusts >= rule.wind.gustAlertKmh && gustDelta >= 9))
+      (gusts >= rule.wind.gustAlertKmh && gustDelta >= 14))
   ) {
     gustImpact = 'Prejudicial';
   } else if (
     gusts !== null &&
-    (gusts >= rule.wind.gustAlertKmh || gustDelta >= 7)
+    (gusts >= rule.wind.gustAlertKmh || gustDelta >= 10)
   ) {
     gustImpact = 'Moderado';
   }
@@ -281,6 +288,9 @@ export function interpretSwell(
   const swellHeight = isFiniteNumber(input.swellHeightM)
     ? roundTo(input.swellHeightM, 2)
     : waveHeight;
+  const windWaveHeight = isFiniteNumber(input.windWaveHeightM)
+    ? roundTo(input.windWaveHeightM, 2)
+    : null;
   const period = isFiniteNumber(input.swellPeriodS)
     ? roundTo(input.swellPeriodS, 1)
     : null;
@@ -295,6 +305,10 @@ export function interpretSwell(
       periodClass: 'Curto',
       waveHeightM: waveHeight,
       swellHeightM: swellHeight,
+      cleanSwellHeightM: swellHeight,
+      windWaveHeightM: windWaveHeight,
+      chopRatio: 0,
+      seaState: 'Limpo',
       periodS: period,
       directionDeg: dirDeg,
       directionCardinal: degToCardinal(dirDeg),
@@ -303,6 +317,40 @@ export function interpretSwell(
       isShadowedByCoast: Boolean(input.isShadowedByCoast),
       combinedQuality: 'Fraca',
     };
+  }
+
+  // Clean surfable swell height: excludes local short-period wind-wave chop so choppy sea never masquerades as clean swell
+  const baseSwell = swellHeight ?? waveHeight;
+  const periodCleanFactor =
+    period >= 8.0 ? 1.0 : period >= 6.5 ? 0.85 : period >= 5.5 ? 0.65 : 0.48;
+  const cleanSwellHeight = roundTo(
+    Math.min(waveHeight, baseSwell) * periodCleanFactor,
+    2
+  );
+
+  // Measure how much of the sea state is local wind-chop vs organized swell
+  const chopRatio =
+    windWaveHeight !== null && waveHeight > 0
+      ? roundTo(Math.min(1, windWaveHeight / Math.max(0.15, waveHeight)), 2)
+      : period < 6.0
+        ? 0.55
+        : 0.15;
+
+  let seaState: SeaStateClass = 'Limpo';
+  if (
+    (windWaveHeight !== null && windWaveHeight >= 0.45 && chopRatio >= 0.4) ||
+    (period < 6.0 && (windWaveHeight ?? 0) >= 0.35) ||
+    chopRatio >= 0.55
+  ) {
+    seaState = 'Muito Mexido';
+  } else if (
+    (windWaveHeight !== null && windWaveHeight >= 0.35 && chopRatio >= 0.32) ||
+    period < 6.8 ||
+    chopRatio >= 0.38
+  ) {
+    seaState = 'Mexido';
+  } else if (chopRatio >= 0.24 || period < 7.8) {
+    seaState = 'Levemente Mexido';
   }
 
   let directionClass: SwellDirectionClass;
@@ -332,14 +380,20 @@ export function interpretSwell(
         : 'Desfavorável';
   }
 
+  // Classify surfable wave height using the clean swell component (when chop dominates, effective surfable height is lower)
+  const effectiveSurfableHeight =
+    seaState === 'Muito Mexido' || seaState === 'Mexido'
+      ? cleanSwellHeight
+      : waveHeight;
+
   let heightClass: SwellHeightClass;
-  if (waveHeight < rule.swell.minSurfableHeightM) {
+  if (effectiveSurfableHeight < rule.swell.minSurfableHeightM) {
     heightClass = 'Insuficiente';
-  } else if (waveHeight < rule.swell.idealMinHeightM) {
+  } else if (effectiveSurfableHeight < rule.swell.idealMinHeightM) {
     heightClass = 'Pequena';
-  } else if (waveHeight <= rule.swell.idealMaxHeightM) {
+  } else if (effectiveSurfableHeight <= rule.swell.idealMaxHeightM) {
     heightClass = 'Adequada';
-  } else if (waveHeight <= rule.swell.excessiveHeightM) {
+  } else if (effectiveSurfableHeight <= rule.swell.excessiveHeightM) {
     heightClass = 'Forte';
   } else {
     heightClass = 'Excessiva';
@@ -356,7 +410,8 @@ export function interpretSwell(
     periodClass = 'Curto';
   }
 
-  const energyKj = computeWaveEnergyKj(waveHeight, period);
+  // Wave energy computed on effective clean swell height when sea is choppy so 3s wind-chop doesn't inflate kJ
+  const energyKj = computeWaveEnergyKj(effectiveSurfableHeight, period);
   const powerLabel: 'Potência Fraca' | 'Potência Moderada' | 'Potência Forte' =
     energyKj >= 115
       ? 'Potência Forte'
@@ -368,22 +423,28 @@ export function interpretSwell(
   if (
     heightClass === 'Insuficiente' ||
     heightClass === 'Excessiva' ||
-    input.isShadowedByCoast
+    input.isShadowedByCoast ||
+    seaState === 'Muito Mexido'
   ) {
     combinedQuality = 'Fraca';
   } else if (
     directionClass === 'Favorável' &&
     (heightClass === 'Adequada' || heightClass === 'Forte') &&
-    (periodClass === 'Bom' || periodClass === 'Excelente')
+    (periodClass === 'Bom' || periodClass === 'Excelente') &&
+    seaState === 'Limpo'
   ) {
     combinedQuality = 'Excelente';
   } else if (
     directionClass !== 'Desfavorável' &&
     heightClass !== 'Pequena' &&
-    periodClass !== 'Curto'
+    periodClass !== 'Curto' &&
+    seaState !== 'Mexido'
   ) {
     combinedQuality = 'Boa';
-  } else if (waveHeight >= rule.swell.minSurfableHeightM && energyKj >= 24) {
+  } else if (
+    effectiveSurfableHeight >= rule.swell.minSurfableHeightM &&
+    energyKj >= 24
+  ) {
     combinedQuality = 'Regular';
   } else {
     combinedQuality = 'Fraca';
@@ -395,6 +456,10 @@ export function interpretSwell(
     periodClass,
     waveHeightM: waveHeight,
     swellHeightM: swellHeight,
+    cleanSwellHeightM: cleanSwellHeight,
+    windWaveHeightM: windWaveHeight,
+    chopRatio,
+    seaState,
     periodS: period,
     directionDeg: dirDeg,
     directionCardinal: degToCardinal(dirDeg),
@@ -531,25 +596,32 @@ export function interpretTide(
  */
 export function classifyCoastalCurrent(
   windSpeedKmh: number | null,
+  windGustsKmh: number | null,
   waveHeightM: number | null,
+  windWaveHeightM: number | null,
   oceanCurrentKmh: number | null,
   rule: SpotRuleConfig
 ): 'Correnteza Fraca' | 'Correnteza Moderada' | 'Correnteza Forte' {
   const w = windSpeedKmh ?? 0;
+  const g = windGustsKmh ?? w;
   const h = waveHeightM ?? 0;
+  const ww = windWaveHeightM ?? 0;
   const c = oceanCurrentKmh ?? 0;
-  const effectiveWind = w * (1 - rule.jettyProtection * 0.55);
-  const index = effectiveWind * 0.65 + h * 7.5 + c * 5.0;
+  const blendedWind = w * 0.65 + Math.max(w, g) * 0.35;
+  const effectiveWind = blendedWind * (1 - rule.jettyProtection * 0.48);
+  const index =
+    effectiveWind * 0.65 + h * 6.5 + ww * 5.0 + c * 6.0;
 
   if (
-    index >= 20 ||
-    (rule.wind.openBeachWindSensitivity >= 0.8 && w >= 18)
+    index >= 21 ||
+    (rule.wind.openBeachWindSensitivity >= 0.75 &&
+      (w >= 17 || g >= 30 || (w >= 14 && c >= 0.45 && ww >= 0.35)))
   ) {
     return 'Correnteza Forte';
   }
   if (
     index >= 14.5 ||
-    (rule.wind.openBeachWindSensitivity >= 0.8 && w >= 15)
+    (rule.wind.openBeachWindSensitivity >= 0.75 && (w >= 13 || g >= 24))
   ) {
     return 'Correnteza Moderada';
   }

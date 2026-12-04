@@ -7,8 +7,8 @@ import {
   fetchClientDirectSpotForecast,
 } from './clientForecastEngine.ts';
 
-const STORAGE_PREFIX = 'flowsurf_forecast_v8_';
-const OVERVIEW_STORAGE_KEY = 'flowsurf_overview_v8';
+const STORAGE_PREFIX = 'flowsurf_forecast_v9_';
+const OVERVIEW_STORAGE_KEY = 'flowsurf_overview_v9';
 const FAVORITES_KEY = 'flowsurf_favorites_v2';
 const LAST_SPOT_KEY = 'flowsurf_selected_spot_v2';
 

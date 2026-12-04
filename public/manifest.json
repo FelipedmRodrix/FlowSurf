@@ -3,8 +3,8 @@
   "name": "FortalSurf — Previsão de Surf Fortaleza",
   "short_name": "FortalSurf",
   "description": "Previsão de surf e oceanografia exclusiva para as praias de Fortaleza/CE com resumo diário inteligente e modo offline.",
-  "theme_color": "#141517",
-  "background_color": "#141517",
+  "theme_color": "#141923",
+  "background_color": "#141923",
   "display": "standalone",
   "orientation": "portrait-primary",
   "start_url": "/",
@@ -29,6 +29,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }

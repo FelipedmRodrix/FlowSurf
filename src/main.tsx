@@ -5,7 +5,7 @@ import App from './App.tsx';
 import './index.css';
 
 // Clean up any stale service worker cache from older builds that could serve a white screen on GitHub Pages
-const SW_CLEAN_VERSION = 'fortalsurf_sw_clean_v6';
+const SW_CLEAN_VERSION = 'fortalsurf_sw_clean_v7';
 try {
   if (
     typeof window !== 'undefined' &&

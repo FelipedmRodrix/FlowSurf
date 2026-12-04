@@ -302,16 +302,23 @@ export default function App() {
     <div className="min-h-screen bg-[#f2ede4] dark:bg-[#18191c] text-zinc-900 dark:text-zinc-100 pb-24 md:pb-12 flex flex-col transition-colors duration-150">
       {/* Top Bar following the strict 3-zone contract */}
       <header className="sticky top-0 z-30 h-14 bg-[#f7f3eb] dark:bg-[#1e2024] border-b border-[#ded6c6] dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between gap-8">
-        {/* Zone 1: Single text element wordmark */}
+        {/* Zone 1: Brand icon + wordmark */}
         <a
           href="#inicio"
           onClick={(e) => {
             e.preventDefault();
             setActiveTab('inicio');
           }}
-          className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 whitespace-nowrap shrink-0"
         >
-          FortalSurf
+          <img
+            src="./pwa-192x192.png"
+            alt="FortalSurf"
+            width={28}
+            height={28}
+            className="w-7 h-7 rounded-lg shrink-0 shadow-xs"
+          />
+          <span>FortalSurf</span>
         </a>
 
         {/* Zone 2: 5 concise single-line text navigation links */}

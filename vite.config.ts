@@ -20,8 +20,8 @@ export default defineConfig(() => {
           short_name: 'FortalSurf',
           description:
             'Previsão de surf e oceanografia exclusiva para as praias de Fortaleza/CE com resumo diário inteligente e modo offline.',
-          theme_color: '#18191c',
-          background_color: '#18191c',
+          theme_color: '#141923',
+          background_color: '#141923',
           display: 'standalone',
           orientation: 'portrait-primary',
           start_url: './',
@@ -46,6 +46,12 @@ export default defineConfig(() => {
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
+            },
+            {
+              src: 'icon.svg',
+              sizes: 'any',
+              type: 'image/svg+xml',
+              purpose: 'any',
             },
           ],
         },

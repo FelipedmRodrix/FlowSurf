@@ -21,6 +21,7 @@ function shouldUseDirectBrowserEngine(): boolean {
     if (
       host.endsWith('github.io') ||
       host.endsWith('pages.dev') ||
+      host.endsWith('workers.dev') ||
       host.endsWith('netlify.app') ||
       host.endsWith('vercel.app') ||
       window.location.protocol === 'file:'

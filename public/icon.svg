@@ -1,41 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <defs>
-    <linearGradient id="sunGrad" x1="256" y1="68" x2="256" y2="330" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#fbbf24" />
-      <stop offset="100%" stop-color="#ea8c15" />
-    </linearGradient>
-    <linearGradient id="waveMain" x1="110" y1="190" x2="408" y2="372" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#22b8d6" />
-      <stop offset="60%" stop-color="#198db3" />
-      <stop offset="100%" stop-color="#29cbe0" />
-    </linearGradient>
-    <linearGradient id="waveDeep" x1="160" y1="215" x2="310" y2="365" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1d6d96" />
-      <stop offset="100%" stop-color="#25a7c9" />
-    </linearGradient>
-    <clipPath id="badgeClip">
-      <circle cx="256" cy="256" r="184" />
-    </clipPath>
-  </defs>
-
-  <!-- Deep slate-ocean background -->
-  <rect width="512" height="512" rx="112" fill="#141923" />
-
-  <g clip-path="url(#badgeClip)">
-    <!-- Equatorial Sun -->
-    <circle cx="256" cy="218" r="158" fill="url(#sunGrad)" />
-
-    <!-- Outer Wave Body -->
-    <path d="M56 320C96 218 176 164 252 174C308 182 342 222 332 268C324 302 292 318 268 308C294 294 302 262 284 240C264 216 220 220 198 258C174 298 192 350 248 368C312 388 386 356 440 296L448 390L56 390Z" fill="url(#waveMain)" stroke="#141923" stroke-width="14" stroke-linejoin="round" />
-
-    <!-- Inner Barrel Shadow -->
-    <path d="M226 356C188 318 184 258 214 224C244 192 292 200 310 232C282 218 248 228 238 258C226 292 252 334 316 346C358 354 402 336 436 306L432 362C374 398 282 400 226 356Z" fill="url(#waveDeep)" />
-
-    <!-- Sand-white Foam Crest -->
-    <path d="M104 244C144 176 226 138 294 156C346 170 368 216 350 264C340 288 318 302 300 306C314 282 318 250 302 226C282 196 228 184 176 208C144 222 122 238 104 244Z" fill="#f7f3eb" stroke="#141923" stroke-width="14" stroke-linejoin="round" />
-
-    <!-- Coastal Swell Lines -->
-    <path d="M68 372C136 342 198 358 260 384C316 408 378 402 442 372L442 448L68 448Z" fill="#469ca6" stroke="#141923" stroke-width="16" stroke-linejoin="round" />
-    <path d="M84 406C148 380 206 394 266 418C322 440 378 434 432 410" stroke="#141923" stroke-width="16" stroke-linecap="round" />
-  </g>
+  <rect width="512" height="512" rx="112" fill="#012c59" />
+  <path
+    d="M52 323C104 316 146 286 196 232C236 188 278 166 322 168C374 170 408 206 402 248C388 232 368 224 348 226C316 230 302 260 318 288C336 318 386 330 460 321C414 342 362 346 320 332C280 318 264 282 280 246C294 216 326 204 358 214C342 200 316 196 288 206C254 218 222 248 186 282C146 318 102 332 52 323Z"
+    fill="#ffffff"
+  />
 </svg>

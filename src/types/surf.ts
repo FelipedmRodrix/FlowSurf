@@ -1,3 +1,8 @@
+import type {
+  DataReliabilityLevel,
+  HourlySurfAnalysis,
+} from '../engine/types.ts';
+
 export type SurfConditionLabel =
   | 'Excelente'
   | 'Boa'
@@ -94,9 +99,12 @@ export interface HourlyForecast {
   weatherCode: number;
   waveEnergyKj: number; // kJ per wave crest meter
   wavePowerLabel: 'Potência Fraca' | 'Potência Moderada' | 'Potência Forte';
-  qualityScore: number; // 0 to 10
+  qualityScore: number; // 0 to 10 (legacy scale derived from 0-100 engine score)
+  score100?: number; // 0 to 100 deterministic mathematical engine score
   condition: SurfConditionLabel;
   isBestHourOfDay?: boolean;
+  /** Full deterministic meteorological & rule-based analysis */
+  analysis?: HourlySurfAnalysis;
 }
 
 export interface PeriodShiftSummary {
@@ -145,6 +153,9 @@ export interface DailySummary {
   spotFitDiagnosis: string; // Explanation of why this spot works or doesn't work on this day
   isLowQualityDay: boolean;
   overallQualityScore: number; // 0 to 10
+  score100?: number; // 0 to 100 deterministic day score
+  reliabilityLevel?: DataReliabilityLevel;
+  reliabilityNote?: string | null;
   overallCondition: SurfConditionLabel;
   summaryText: string;
   shifts: {

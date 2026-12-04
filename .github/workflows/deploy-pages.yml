@@ -1,4 +1,4 @@
-name: Deploy FortalSurf to GitHub Pages
+name: Deploy FlowSurf to GitHub Pages
 
 on:
   push:

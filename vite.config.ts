@@ -16,12 +16,12 @@ export default defineConfig(() => {
         manifestFilename: 'manifest.json',
         manifest: {
           id: './',
-          name: 'FortalSurf — Previsão de Surf Fortaleza',
-          short_name: 'FortalSurf',
+          name: 'FlowSurf — Previsão de Surf Fortaleza',
+          short_name: 'FlowSurf',
           description:
             'Previsão de surf e oceanografia exclusiva para as praias de Fortaleza/CE com resumo diário inteligente e modo offline.',
-          theme_color: '#141923',
-          background_color: '#141923',
+          theme_color: '#012c59',
+          background_color: '#012c59',
           display: 'standalone',
           orientation: 'portrait-primary',
           start_url: './',
@@ -62,7 +62,7 @@ export default defineConfig(() => {
               urlPattern: /^https:\/\/.*open-meteo\.com\/.*/i,
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'fortalsurf-openmeteo-cache',
+                cacheName: 'flowsurf-openmeteo-cache',
                 networkTimeoutSeconds: 8,
                 expiration: {
                   maxEntries: 60,
@@ -77,7 +77,7 @@ export default defineConfig(() => {
               urlPattern: /\/api\/.*/i,
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'fortalsurf-api-cache',
+                cacheName: 'flowsurf-api-cache',
                 networkTimeoutSeconds: 6,
                 expiration: {
                   maxEntries: 30,

@@ -21,9 +21,10 @@ export const FortalezaCoastMap: React.FC<FortalezaCoastMapProps> = ({
     string,
     {x: number; y: number; labelOffsetY: number}
   > = {
-    'barra-do-ceara': {x: 68, y: 198, labelOffsetY: -44},
-    'leste-oeste': {x: 195, y: 207, labelOffsetY: 38},
-    iracema: {x: 345, y: 215, labelOffsetY: -46},
+    icarai: {x: 68, y: 196, labelOffsetY: -44},
+    'barra-do-ceara': {x: 158, y: 204, labelOffsetY: 40},
+    'leste-oeste': {x: 268, y: 210, labelOffsetY: -46},
+    iracema: {x: 392, y: 218, labelOffsetY: 40},
     portao: {x: 652, y: 220, labelOffsetY: -46},
     futuro: {x: 735, y: 298, labelOffsetY: 42},
   };

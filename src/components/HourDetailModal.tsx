@@ -53,6 +53,7 @@ export const HourDetailModal: React.FC<HourDetailModalProps> = ({
                 {hour.condition === 'Baixa Qualidade'
                   ? 'Baixa Qualidade para o Surf'
                   : `Condição ${hour.condition}`}
+                {hour.score100 !== undefined ? ` · ${hour.score100}/100` : ''}
               </span>
             </div>
           </div>
@@ -107,7 +108,8 @@ export const HourDetailModal: React.FC<HourDetailModalProps> = ({
               {hour.windSpeed} km/h ({hour.windDirectionCardinal})
             </div>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-snug pt-1.5 border-t border-[#dcd3c2] dark:border-zinc-800">
-              {hour.windType} · {hour.currentStrength}
+              {hour.windType} · Rajadas {hour.windGusts} km/h ·{' '}
+              {hour.currentStrength}
             </p>
           </div>
 
@@ -156,6 +158,47 @@ export const HourDetailModal: React.FC<HourDetailModalProps> = ({
             </p>
           </div>
         </div>
+
+        {/* Mathematical Engine Breakdown & Rule Justification */}
+        {hour.analysis && (
+          <div className="mt-4 rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-4 text-xs space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                Pontuação do Motor ({hour.analysis.breakdown.finalScore}/100)
+              </span>
+              <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+                Confiabilidade: {hour.analysis.reliability.level} (
+                {hour.analysis.reliability.score}%)
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-[11px]">
+              <div className="rounded bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 px-2.5 py-1.5">
+                Vento: {hour.analysis.breakdown.wind.points}/
+                {hour.analysis.breakdown.wind.maxPoints}
+              </div>
+              <div className="rounded bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 px-2.5 py-1.5">
+                Ondulação: {hour.analysis.breakdown.swell.points}/
+                {hour.analysis.breakdown.swell.maxPoints}
+              </div>
+              <div className="rounded bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 px-2.5 py-1.5">
+                Período: {hour.analysis.breakdown.period.points}/
+                {hour.analysis.breakdown.period.maxPoints}
+              </div>
+              <div className="rounded bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 px-2.5 py-1.5">
+                Maré: {hour.analysis.breakdown.tide.points}/
+                {hour.analysis.breakdown.tide.maxPoints}
+              </div>
+            </div>
+            {hour.analysis.justification.criticalAlerts.length > 0 && (
+              <div className="text-red-700 dark:text-red-400 font-medium">
+                Fator crítico: {hour.analysis.justification.criticalAlerts[0]}
+              </div>
+            )}
+            <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed">
+              {hour.analysis.justification.summaryText}
+            </p>
+          </div>
+        )}
 
         {/* Spot Fit Summary Box */}
         <div className="mt-4 rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-4 text-xs text-zinc-700 dark:text-zinc-300 space-y-1.5">

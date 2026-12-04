@@ -23,7 +23,7 @@ export const PWAInstallButton: React.FC = () => {
       <button
         onClick={handleInstallClick}
         className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-[#faf7f2] dark:bg-zinc-100 dark:hover:bg-white dark:text-zinc-950 font-medium text-xs flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        title="Instalar aplicativo FortalSurf na tela inicial"
+        title="Instalar aplicativo FlowSurf na tela inicial"
       >
         <Download className="w-3.5 h-3.5 shrink-0" />
         <span>Instalar App</span>
@@ -41,7 +41,7 @@ export const PWAInstallButton: React.FC = () => {
             <div className="flex items-start justify-between gap-4 border-b border-[#ded6c6] dark:border-zinc-800 pb-4">
               <div>
                 <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                  Instalar FortalSurf (PWA)
+                  Instalar FlowSurf (PWA)
                 </h3>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                   Acesse direto da tela inicial, mesmo offline

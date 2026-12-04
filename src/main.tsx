@@ -5,7 +5,7 @@ import App from './App.tsx';
 import './index.css';
 
 // Clean up any stale service worker cache from older builds that could serve a white screen on GitHub Pages
-const SW_CLEAN_VERSION = 'fortalsurf_sw_clean_v7';
+const SW_CLEAN_VERSION = 'flowsurf_sw_clean_v8';
 try {
   if (
     typeof window !== 'undefined' &&
@@ -62,7 +62,12 @@ class RootErrorBoundary extends React.Component<
     try {
       // Clear potentially corrupted forecast cache keys so reload starts fresh
       Object.keys(localStorage).forEach((key) => {
-        if (key.startsWith('fortalsurf_forecast_') || key.startsWith('fortalsurf_overview_')) {
+        if (
+          key.startsWith('flowsurf_forecast_') ||
+          key.startsWith('flowsurf_overview_') ||
+          key.startsWith('fortalsurf_forecast_') ||
+          key.startsWith('fortalsurf_overview_')
+        ) {
           localStorage.removeItem(key);
         }
       });
@@ -76,7 +81,7 @@ class RootErrorBoundary extends React.Component<
       return (
         <div className="min-h-screen bg-[#18191c] text-white flex flex-col items-center justify-center p-6 text-center">
           <h1 className="text-xl font-bold mb-2">
-            FortalSurf — Atualizando dados da página
+            FlowSurf — Atualizando dados da página
           </h1>
           <p className="text-sm text-zinc-300 mb-4 max-w-md">
             Limpamos o cache antigo do navegador para carregar a nova versão da
@@ -87,7 +92,7 @@ class RootErrorBoundary extends React.Component<
             onClick={() => window.location.reload()}
             className="px-5 py-2.5 rounded-xl bg-zinc-200 text-zinc-950 font-bold text-sm hover:bg-white cursor-pointer"
           >
-            Recarregar FortalSurf
+            Recarregar FlowSurf
           </button>
         </div>
       );

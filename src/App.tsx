@@ -43,11 +43,12 @@ import {
 import {HourDetailModal} from './components/HourDetailModal.tsx';
 import {FortalezaCoastMap} from './components/FortalezaCoastMap.tsx';
 import {TideTableChart} from './components/TideTableChart.tsx';
+import {SmartSurfRankingPanel} from './components/SmartSurfRankingPanel.tsx';
 
 type NavTab = 'inicio' | 'praias' | 'previsao' | 'mapa' | 'favoritos';
 type ThemeMode = 'dark' | 'light';
 
-const THEME_STORAGE_KEY = 'fortalsurf_theme_v1';
+const THEME_STORAGE_KEY = 'flowsurf_theme_v1';
 
 export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => {
@@ -313,12 +314,12 @@ export default function App() {
         >
           <img
             src="./pwa-192x192.png"
-            alt="FortalSurf"
+            alt="FlowSurf"
             width={28}
             height={28}
             className="w-7 h-7 rounded-lg shrink-0 shadow-xs"
           />
-          <span>FortalSurf</span>
+          <span>FlowSurf</span>
         </a>
 
         {/* Zone 2: 5 concise single-line text navigation links */}
@@ -728,9 +729,29 @@ export default function App() {
           </div>
         </section>
 
-        {/* TAB 1: INÍCIO — Clear Daily Surf Summary + Each Fortaleza Beach with Best Morning/Afternoon Windows */}
+        {/* TAB 1: INÍCIO — Clear Daily Surf Summary + Smart Hourly Ranking Engine + Each Beach */}
         {activeTab === 'inicio' && (
           <div className="space-y-6">
+            {/* 0. MOTOR INTELIGENTE: MELHOR PICO DO MOMENTO & RANKING HORÁRIO AUTOMÁTICO */}
+            {overviewForecasts.length > 0 && (
+              <SmartSurfRankingPanel
+                spots={FORTALEZA_SPOTS}
+                overviewForecasts={overviewForecasts}
+                selectedDayIndex={safeDayIndex}
+                selectedSpotId={selectedSpotId}
+                onSelectSpot={(id) => {
+                  setSelectedSpotId(id);
+                  setLastSelectedSpotId(id);
+                  if (detailedSectionRef.current) {
+                    detailedSectionRef.current.scrollIntoView({
+                      behavior: 'smooth',
+                      block: 'start',
+                    });
+                  }
+                }}
+              />
+            )}
+
             {/* 1. RESUMO DO SURF NO DIA SELECIONADO */}
             <section className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-5 sm:p-6 space-y-5">
               {isLoading && overviewForecasts.length === 0 ? (
@@ -999,6 +1020,9 @@ export default function App() {
                                 {summary.overallCondition === 'Baixa Qualidade'
                                   ? 'Baixa Qualidade para o Surf'
                                   : summary.overallCondition}
+                                {summary.score100 !== undefined
+                                  ? ` · ${summary.score100}/100`
+                                  : ''}
                               </span>
                             )}
 
@@ -1451,8 +1475,8 @@ export default function App() {
                   </h3>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-md mx-auto">
                     Marque a estrela em qualquer uma das praias de Fortaleza
-                    (Leste-Oeste, Iracema, Portão, Barra do Ceará ou Praia
-                    do Futuro) para acompanhar rapidamente.
+                    (Leste-Oeste, Iracema, Portão, Barra do Ceará, Icaraí ou
+                    Praia do Futuro) para acompanhar rapidamente.
                   </p>
                 </div>
                 <button
@@ -1564,8 +1588,8 @@ export default function App() {
       {/* Footer */}
       <footer className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 border-t border-[#ded6c6] dark:border-zinc-800 text-xs text-zinc-500 dark:text-zinc-400 flex flex-col sm:flex-row items-center justify-between gap-3">
         <div>
-          FortalSurf Web + PWA · Previsão de 30 Dias para Fortaleza/CE
-          (Leste-Oeste, Iracema, Portão, Barra do Ceará e Praia do Futuro)
+          FlowSurf Web + PWA · Previsão de 30 Dias para Fortaleza/CE
+          (Leste-Oeste, Iracema, Portão, Barra do Ceará, Icaraí e Praia do Futuro)
         </div>
         <div className="font-mono">
           Atualização Automática ao Recarregar · Modo Offline Ativo

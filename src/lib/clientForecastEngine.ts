@@ -1,4 +1,5 @@
 import {FORTALEZA_SPOTS, getFortalezaSpotById} from '../data/fortalezaSpots.ts';
+import {analyzeHourlyCondition} from '../engine/index.ts';
 import type {
   DailySummary,
   DayForecast,
@@ -103,9 +104,12 @@ function classifyCurrentStrength(
 function buildRealTideSeries(rawMslSeries: (number | null | undefined)[]): {
   height: number;
   state: TideStateLabel;
+  slope: number;
+  isRealModel: boolean;
 }[] {
   const total = rawMslSeries.length;
   const heights: number[] = new Array(total);
+  const isRealFlags: boolean[] = new Array(total);
 
   for (let i = 0; i < total; i++) {
     const val = rawMslSeries[i];
@@ -113,11 +117,14 @@ function buildRealTideSeries(rawMslSeries: (number | null | undefined)[]): {
       heights[i] = Number(
         Math.max(0.1, Number(val) + FORTALEZA_DHN_MSL_OFFSET_M).toFixed(2)
       );
+      isRealFlags[i] = true;
     } else if (i >= 25) {
       const interp = 0.16 * heights[i - 24] + 0.84 * heights[i - 25];
       heights[i] = Number(Math.max(0.1, interp).toFixed(2));
+      isRealFlags[i] = false;
     } else {
       heights[i] = 1.5;
+      isRealFlags[i] = false;
     }
   }
 
@@ -129,20 +136,20 @@ function buildRealTideSeries(rawMslSeries: (number | null | undefined)[]): {
 
     const isLocalMax = h >= prev && h >= next && (h > prev2 || h > next2);
     const isLocalMin = h <= prev && h <= next && (h < prev2 || h < next2);
-    const slope = next - prev;
+    const slope = Number(((next - prev) / 2).toFixed(3));
 
     let state: TideStateLabel;
-    if (isLocalMax || (h >= 2.05 && Math.abs(slope) <= 0.16)) {
+    if (isLocalMax || (h >= 2.05 && Math.abs(next - prev) <= 0.16)) {
       state = 'Cheia';
-    } else if (isLocalMin || (h <= 1.15 && Math.abs(slope) <= 0.16)) {
+    } else if (isLocalMin || (h <= 1.15 && Math.abs(next - prev) <= 0.16)) {
       state = 'Seca';
-    } else if (slope >= 0) {
+    } else if (next - prev >= 0) {
       state = 'Enchendo';
     } else {
       state = 'Secando';
     }
 
-    return {height: h, state};
+    return {height: h, state, slope, isRealModel: isRealFlags[i]};
   });
 }
 
@@ -201,6 +208,40 @@ function computeSpotNearshoreWave(params: {
             ? 0.96
             : 0.82;
       return H * dirFactor * shoaling * spot.exposureFactor;
+    }
+
+    if (spot.id === 'icarai') {
+      // Praia do Icaraí lies west of Barra do Ceará on an open NNE beach break with wide NNW–NE reception
+      if (isWindWave) {
+        return H * (normDir >= 62 ? 0.2 : 0.45);
+      }
+      let dirFactor = 0.14;
+      if (normDir >= -38 && normDir <= 45) {
+        dirFactor = 0.96;
+      } else if (normDir > 45 && normDir <= 60) {
+        dirFactor = T >= 9.5 ? 0.8 : T >= 7.8 ? 0.6 : 0.36;
+      } else if (normDir > 60 && normDir <= 78) {
+        dirFactor = T >= 10.5 ? 0.42 : T >= 8.5 ? 0.26 : 0.12;
+      } else {
+        dirFactor = 0.08;
+      }
+
+      const shoaling =
+        T >= 12.5
+          ? 1.06
+          : T >= 10.0
+            ? 0.98
+            : T >= 8.0
+              ? 0.82
+              : T >= 6.5
+                ? 0.62
+                : 0.44;
+
+      let bathymetryTideFactor = 1.0;
+      if (tideHeight < 0.7) bathymetryTideFactor = 0.82;
+      else if (tideHeight > 2.35) bathymetryTideFactor = 0.8;
+
+      return H * dirFactor * shoaling * bathymetryTideFactor;
     }
 
     if (spot.id === 'portao') {
@@ -315,7 +356,8 @@ function computeSpotNearshoreWave(params: {
   );
 
   const normS1 = s1Dir > 180 ? s1Dir - 360 : s1Dir;
-  const shadowCutoffDeg = spot.id === 'portao' ? 75 : 55;
+  const shadowCutoffDeg =
+    spot.id === 'portao' ? 75 : spot.id === 'icarai' ? 66 : 55;
   const isShadowedByMucuripe =
     spot.id !== 'futuro' &&
     normS1 > shadowCutoffDeg &&
@@ -927,6 +969,16 @@ function buildDailySummary(
 
   const summaryText = `${spotFitDiagnosis} Swell de ${predominantSwellDirection} (${predominantPeriod}s) e ${predominantWindStrength.toLowerCase()} (${avgWindSpeed} km/h).`;
 
+  const topScores100 = [...surfableHours]
+    .sort((a, b) => (b.score100 ?? b.qualityScore * 10) - (a.score100 ?? a.qualityScore * 10))
+    .slice(0, 3);
+  const score100 = Math.round(
+    topScores100.reduce((acc, h) => acc + (h.score100 ?? h.qualityScore * 10), 0) /
+      Math.max(1, topScores100.length)
+  );
+  const reliabilityLevel = bestHour.analysis?.reliability.level ?? 'alta';
+  const reliabilityNote = bestHour.analysis?.justification.reliabilityNote ?? null;
+
   return {
     dateKey,
     dayOfWeekShort,
@@ -956,6 +1008,9 @@ function buildDailySummary(
     spotFitDiagnosis,
     isLowQualityDay,
     overallQualityScore,
+    score100,
+    reliabilityLevel,
+    reliabilityNote,
     overallCondition,
     summaryText,
     shifts,
@@ -1252,31 +1307,67 @@ export async function fetchClientDirectSpotForecast(
       spot,
     });
 
-    const oceanCurrentKmh = Number(
-      (mIdx !== undefined ? bH.ocean_current_velocity?.[mIdx] : null) ?? 0.5
-    );
+    const rawOceanCurrent =
+      mIdx !== undefined ? bH.ocean_current_velocity?.[mIdx] : null;
+    const oceanCurrentKmh =
+      rawOceanCurrent !== null &&
+      rawOceanCurrent !== undefined &&
+      !Number.isNaN(Number(rawOceanCurrent))
+        ? Number(rawOceanCurrent)
+        : null;
     const waterTemp = Number(
       Number(
         (mIdx !== undefined ? bH.sea_surface_temperature?.[mIdx] : null) ?? 28.5
       ).toFixed(1)
     );
 
-    const windType = classifyWindType(windDirectionDeg, windSpeed, spot);
+    const hasDirectWindModel =
+      wIdx !== undefined &&
+      weatherJson.hourly?.wind_speed_10m?.[wIdx] !== null &&
+      weatherJson.hourly?.wind_speed_10m?.[wIdx] !== undefined;
 
-    const quality = evaluateSurfQuality({
-      breakingWaveHeight: nearshore.breakingWaveHeight,
-      dominantSwellPeriod: nearshore.dominantSwellPeriod,
-      dominantSwellDirDeg: nearshore.dominantSwellDirDeg,
-      offshoreSwellDirDeg: Math.round(s1Dir),
-      offshoreSwellPeriod: s1Period,
-      isShadowedByMucuripe: nearshore.isShadowedByMucuripe,
-      windSpeed,
-      windType,
-      tideHeight: tide.height,
-      tideState: tide.state,
-      oceanCurrentKmh,
-      spot,
-    });
+    const analysis = analyzeHourlyCondition(
+      {
+        timestamp: isoTime,
+        dateKey,
+        hour,
+        timeLabel,
+        windSpeedKmh: windSpeed,
+        windGustsKmh: windGusts,
+        windDirectionDeg,
+        waveHeightM: nearshore.breakingWaveHeight,
+        swellHeightM: nearshore.dominantSwellHeight,
+        swellPeriodS: nearshore.dominantSwellPeriod,
+        swellDirectionDeg: nearshore.dominantSwellDirDeg,
+        offshoreSwellDirectionDeg: Math.round(s1Dir),
+        offshoreSwellPeriodS: s1Period,
+        isShadowedByCoast: nearshore.isShadowedByMucuripe,
+        tideHeightM: tide.height,
+        tideSlopeMPerHour: tide.slope,
+        airTempC: airTemp,
+        waterTempC: waterTemp,
+        weatherCode,
+        oceanCurrentKmh,
+        dataMeta: {
+          hasDirectWaveModel,
+          hasDirectWindModel,
+          hasRealTideModel: tide.isRealModel,
+          hasOceanCurrentData: oceanCurrentKmh !== null,
+          fetchedAtIso: new Date().toISOString(),
+          forecastHorizonDay: Math.floor(i / 24),
+        },
+      },
+      spot.id
+    );
+
+    const tideFitScore =
+      analysis.tide.compatibility === 'Ideal'
+        ? 1
+        : analysis.tide.compatibility === 'Aceitável'
+          ? 0.25
+          : analysis.tide.compatibility === 'Desfavorável'
+            ? -0.5
+            : -1;
 
     const isKeyInterval = hour % 3 === 0 || hour === 5 || hour === 17;
     const isDaylight = hour >= 5 && hour <= 18;
@@ -1304,20 +1395,22 @@ export async function fetchClientDirectSpotForecast(
       windGusts,
       windDirectionDeg,
       windDirectionCardinal: degToCardinal(windDirectionDeg),
-      windType,
-      windStrength: quality.windStrength,
+      windType: analysis.wind.orientation,
+      windStrength: analysis.wind.intensity,
       tideHeight: tide.height,
       tideState: tide.state,
-      tideFitScore: quality.tideFitScore,
-      tideFitReason: quality.tideFitReason,
-      currentStrength: quality.currentStrength,
+      tideFitScore,
+      tideFitReason: analysis.justification.criticalAlerts[0] || analysis.tide.reason,
+      currentStrength: analysis.currentStrength,
       waterTemp,
       airTemp,
       weatherCode,
-      waveEnergyKj: quality.energyKj,
-      wavePowerLabel: quality.wavePowerLabel,
-      qualityScore: quality.score,
-      condition: quality.condition,
+      waveEnergyKj: analysis.swell.energyKj,
+      wavePowerLabel: analysis.swell.powerLabel,
+      qualityScore: analysis.breakdown.legacyScore10,
+      score100: analysis.breakdown.finalScore,
+      condition: analysis.breakdown.rating,
+      analysis,
     };
 
     if (!daysMap.has(dateKey)) {

@@ -7,10 +7,10 @@ import {
   fetchClientDirectSpotForecast,
 } from './clientForecastEngine.ts';
 
-const STORAGE_PREFIX = 'fortalsurf_forecast_v7_';
-const OVERVIEW_STORAGE_KEY = 'fortalsurf_overview_v7';
-const FAVORITES_KEY = 'fortalsurf_favorites_v2';
-const LAST_SPOT_KEY = 'fortalsurf_selected_spot_v2';
+const STORAGE_PREFIX = 'flowsurf_forecast_v8_';
+const OVERVIEW_STORAGE_KEY = 'flowsurf_overview_v8';
+const FAVORITES_KEY = 'flowsurf_favorites_v2';
+const LAST_SPOT_KEY = 'flowsurf_selected_spot_v2';
 
 let backendApiUnavailable = false;
 

@@ -1,12 +1,5 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {
-  Sunrise,
-  Sunset,
-  ArrowUp,
-  ArrowDown,
-  Clock,
-  Compass,
-} from 'lucide-react';
+import {ArrowUp, ArrowDown} from 'lucide-react';
 import type {DayForecast, TideStateLabel} from '../types/surf.ts';
 
 interface TideTableChartProps {
@@ -113,7 +106,7 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
   }, [day, prevDay, nextDay]);
 
   // Sample every 5 minutes (289 points: 0 to 1440 mins) for smooth SVG path & peak/trough detection
-  const {samples, extremes, minHeight, maxHeight} = useMemo(() => {
+  const {samples, extremes, maxHeight} = useMemo(() => {
     const pts: {
       minute: number;
       hourFloat: number;
@@ -201,11 +194,11 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
 
   // SVG coordinate system
   const SVG_WIDTH = 920;
-  const SVG_HEIGHT = 250;
-  const PAD_LEFT = 40;
+  const SVG_HEIGHT = 248;
+  const PAD_LEFT = 42;
   const PAD_RIGHT = 24;
-  const PAD_TOP = 46;
-  const PAD_BOTTOM = 36;
+  const PAD_TOP = 44;
+  const PAD_BOTTOM = 34;
   const PLOT_W = SVG_WIDTH - PAD_LEFT - PAD_RIGHT;
   const PLOT_H = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
 
@@ -218,7 +211,7 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
     PAD_TOP + PLOT_H - ((h - yMin) / (yMax - yMin)) * PLOT_H;
   const baseLineY = PAD_TOP + PLOT_H;
 
-  // Build rising (Enchendo) and falling (Secando) area polygons like Surfguru's two-tone cyan/blue chart, plus the top curve
+  // Build rising (Enchendo) and falling (Secando) area polygons + top curve line
   const {linePath, risingPolygons, fallingPolygons} = useMemo(() => {
     if (samples.length === 0) {
       return {linePath: '', risingPolygons: [], fallingPolygons: []};
@@ -237,7 +230,6 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
       )
       .join(' ');
 
-    // Split segments into rising (Enchendo) vs falling (Secando) for the two-tone Surfguru water fill
     const rising: string[] = [];
     const falling: string[] = [];
 
@@ -302,7 +294,6 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
       state = nextHeight >= prevHeight ? 'Enchendo' : 'Secando';
     }
 
-    // Approximate Fortaleza wave & wind at that hour for extra context
     const nearestHourObj =
       day.hours.find((h) => h.hour === Math.min(23, Math.round(hf))) ||
       day.hours[0];
@@ -346,7 +337,7 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
     }
   };
 
-  // Daylight X bounds in Fortaleza (~05:15h sunrise to ~17:35h sunset)
+  // Daylight X bounds in Fortaleza (~05:14h sunrise to ~17:34h sunset)
   const sunriseMinute = 5 * 60 + 14;
   const sunsetMinute = 17 * 60 + 34;
   const sunriseX = minuteToX(sunriseMinute);
@@ -354,121 +345,88 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
 
   const hourTicks = [0, 3, 6, 9, 12, 15, 18, 21];
 
-  const getStateBadgeColors = (state: TideStateLabel) => {
-    switch (state) {
-      case 'Cheia':
-        return 'bg-sky-500/20 text-sky-900 dark:text-sky-200 border-sky-500/40';
-      case 'Seca':
-        return 'bg-amber-500/20 text-amber-900 dark:text-amber-200 border-amber-500/40';
-      case 'Enchendo':
-        return 'bg-cyan-500/20 text-cyan-900 dark:text-cyan-200 border-cyan-500/40';
-      case 'Secando':
-        return 'bg-blue-500/20 text-blue-900 dark:text-blue-200 border-blue-500/40';
-    }
-  };
-
   return (
     <section
       aria-label={`Tábua da Maré interativa para ${day.summary.dayOfWeekFull}`}
-      className="rounded-3xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-700/80 p-5 sm:p-6 space-y-4 shadow-xs"
+      className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-5 sm:p-6 space-y-5"
     >
       {/* Top Header + Live Clicked Point Readout */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-mono uppercase tracking-wider text-zinc-700 dark:text-zinc-300 font-semibold flex items-center gap-1.5">
-              <Compass className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300" />
-              Tábua da Maré · Porto do Mucuripe (Fortaleza/CE)
-            </span>
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-[#ebe4d8] dark:bg-[#1a1c20] text-zinc-800 dark:text-zinc-200 border border-[#d8cfc0] dark:border-zinc-700">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400 font-mono">
+            <span>Tábua da Maré · Porto do Mucuripe (Fortaleza/CE)</span>
+            <span aria-hidden="true">·</span>
+            <span className="text-zinc-800 dark:text-zinc-200 font-semibold">
               {day.summary.dayOfWeekFull} ({day.summary.dateFormatted})
             </span>
           </div>
-          <h2 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-white">
-            Gráfico Interativo da Maré (Cheia, Seca, Enchendo e Secando)
+          <h2 className="text-lg sm:text-xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
+            Curva Astronômica da Maré (Cheia, Seca, Enchendo e Secando)
           </h2>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">
-            Clique ou arraste o dedo em qualquer ponto do gráfico para ver o
-            horário exato, a altura e o estado da maré
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Clique ou arraste sobre o gráfico para inspecionar o horário exato,
+            altura e estado da maré
           </p>
         </div>
 
-        {/* Highlighted Live Readout Box for the Clicked Time */}
-        <div className="rounded-2xl bg-[#f0eae0] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-700/80 px-4 py-3 flex flex-wrap items-center gap-3 sm:gap-4 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shadow-2xs shrink-0">
-              <Clock className="w-4 h-4" />
+        {/* Clean Minimal Readout Strip for the Clicked Time */}
+        <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 px-4 py-2.5 flex flex-wrap items-center gap-4 shrink-0">
+          <div>
+            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Horário Selecionado
             </div>
-            <div>
-              <div className="text-[11px] text-zinc-600 dark:text-zinc-400 font-medium">
-                Horário Selecionado
-              </div>
-              <div className="text-base font-bold font-mono text-zinc-900 dark:text-white tabular-nums">
-                {inspectedPoint.timeFormatted}
-              </div>
+            <div className="text-sm sm:text-base font-semibold font-mono text-zinc-900 dark:text-zinc-100 tabular-nums">
+              {inspectedPoint.timeFormatted}
             </div>
           </div>
 
-          <div className="h-8 w-px bg-[#d8cfc0] dark:bg-zinc-700 hidden sm:block" />
+          <div className="h-7 w-px bg-[#dcd3c2] dark:bg-zinc-800" />
 
           <div>
-            <div className="text-[11px] text-zinc-600 dark:text-zinc-400 font-medium">
+            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
               Altura da Maré
             </div>
-            <div className="text-base font-bold font-mono text-zinc-900 dark:text-white tabular-nums">
+            <div className="text-sm sm:text-base font-semibold font-mono text-zinc-900 dark:text-zinc-100 tabular-nums">
               {inspectedPoint.height.toFixed(1).replace('.', ',')} m
             </div>
           </div>
 
-          <div className="h-8 w-px bg-[#d8cfc0] dark:bg-zinc-700 hidden sm:block" />
+          <div className="h-7 w-px bg-[#dcd3c2] dark:bg-zinc-800" />
 
           <div>
-            <div className="text-[11px] text-zinc-600 dark:text-zinc-400 font-medium">
-              Estado da Maré
+            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+              Estado
             </div>
-            <div className="mt-0.5">
-              <span
-                className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-lg border ${getStateBadgeColors(
-                  inspectedPoint.state
-                )}`}
-              >
-                {inspectedPoint.state === 'Enchendo' ||
-                inspectedPoint.state === 'Cheia' ? (
-                  <ArrowUp className="w-3 h-3" />
-                ) : (
-                  <ArrowDown className="w-3 h-3" />
-                )}
-                Maré {inspectedPoint.state}
-              </span>
+            <div className="text-xs sm:text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1 mt-0.5">
+              {inspectedPoint.state === 'Enchendo' ||
+              inspectedPoint.state === 'Cheia' ? (
+                <ArrowUp className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300" />
+              ) : (
+                <ArrowDown className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300" />
+              )}
+              <span>Maré {inspectedPoint.state}</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Interactive Surfguru-Inspired Tide Chart Canvas */}
-      <div className="rounded-2xl overflow-hidden border border-[#dcd3c2] dark:border-zinc-800 bg-[#2d5866] dark:bg-[#19323c] shadow-inner select-none">
-        {/* Top Day & Sunrise/Sunset Strip inside Chart */}
-        <div className="bg-[#e4dfd5] dark:bg-[#23272e] text-zinc-900 dark:text-zinc-100 px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold border-b border-black/10 dark:border-white/10">
-          <span className="uppercase tracking-wider font-mono">
-            {day.summary.dayOfWeekFull.toUpperCase()} ·{' '}
-            {day.summary.dateFormatted}
+      {/* Minimalist Oceanographic Tide Chart Canvas */}
+      <div className="rounded-lg overflow-hidden border border-[#dcd3c2] dark:border-zinc-800 bg-[#1e242b] select-none">
+        {/* Top Metadata & Legend Bar inside Chart */}
+        <div className="bg-[#f0eae0] dark:bg-[#1a1c20] text-zinc-800 dark:text-zinc-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs border-b border-[#dcd3c2] dark:border-zinc-800">
+          <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100">
+            {day.summary.dayOfWeekFull} · {day.summary.dateFormatted}
           </span>
-          <div className="flex items-center gap-4 text-[11px] font-mono text-zinc-700 dark:text-zinc-300">
-            <span className="inline-flex items-center gap-1">
-              <Sunrise className="w-3.5 h-3.5 text-amber-500" />
-              Nascer do Sol: 05:14h
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Sunset className="w-3.5 h-3.5 text-orange-400" />
-              Pôr do Sol: 17:34h
-            </span>
-            <span className="hidden sm:inline-flex items-center gap-2">
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[#00d4ff] inline-block" />
+          <div className="flex flex-wrap items-center gap-4 text-[11px] font-mono text-zinc-600 dark:text-zinc-400">
+            <span>Alvorada: 05:14h</span>
+            <span>Crepúsculo: 17:34h</span>
+            <span className="hidden sm:inline-flex items-center gap-3">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#4b83a6] inline-block" />
                 Enchendo
               </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-xs bg-[#0298db] inline-block" />
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-xs bg-[#335c75] inline-block" />
                 Secando
               </span>
             </span>
@@ -484,42 +442,39 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
             onPointerMove={handleSvgPointerMove}
             onPointerUp={handleSvgPointerUp}
             onPointerCancel={handleSvgPointerUp}
-            className="w-full h-[215px] sm:h-[250px] block cursor-crosshair touch-none"
+            className="w-full h-[210px] sm:h-[245px] block cursor-crosshair touch-none"
           >
-            {/* Nighttime & Daylight background bands (Surfguru style) */}
+            {/* Subtle Nighttime & Daylight background bands */}
             <rect
               x={PAD_LEFT}
               y={0}
               width={sunriseX - PAD_LEFT}
               height={baseLineY}
-              fill="#224552"
-              opacity={0.75}
+              fill="#171c22"
             />
             <rect
               x={sunriseX}
               y={0}
               width={sunsetX - sunriseX}
               height={baseLineY}
-              fill="#357285"
-              opacity={0.55}
+              fill="#222a33"
             />
             <rect
               x={sunsetX}
               y={0}
               width={SVG_WIDTH - PAD_RIGHT - sunsetX}
               height={baseLineY}
-              fill="#224552"
-              opacity={0.75}
+              fill="#171c22"
             />
 
-            {/* Sunrise & Sunset vertical dividers */}
+            {/* Sunrise & Sunset vertical hairline dividers */}
             <line
               x1={sunriseX}
               y1={0}
               x2={sunriseX}
               y2={baseLineY}
-              stroke="#ffffff"
-              strokeOpacity={0.22}
+              stroke="#94a3b8"
+              strokeOpacity={0.2}
               strokeWidth={1}
             />
             <line
@@ -527,40 +482,34 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
               y1={0}
               x2={sunsetX}
               y2={baseLineY}
-              stroke="#ffffff"
-              strokeOpacity={0.22}
+              stroke="#94a3b8"
+              strokeOpacity={0.2}
               strokeWidth={1}
             />
 
-            {/* Sunrise & Sunset time labels at the top of the plot */}
-            <g transform={`translate(${sunriseX}, 18)`}>
-              <text
-                x={0}
-                y={0}
-                textAnchor="middle"
-                fill="#f8fafc"
-                fontSize="11"
-                fontWeight="700"
-                fontFamily="monospace"
-              >
-                ☀ 05:14h
-              </text>
-            </g>
-            <g transform={`translate(${sunsetX}, 18)`}>
-              <text
-                x={0}
-                y={0}
-                textAnchor="middle"
-                fill="#f8fafc"
-                fontSize="11"
-                fontWeight="700"
-                fontFamily="monospace"
-              >
-                ☀ 17:34h
-              </text>
-            </g>
+            {/* Sunrise & Sunset time labels */}
+            <text
+              x={sunriseX}
+              y={18}
+              textAnchor="middle"
+              fill="#94a3b8"
+              fontSize="10.5"
+              fontFamily="monospace"
+            >
+              05:14h
+            </text>
+            <text
+              x={sunsetX}
+              y={18}
+              textAnchor="middle"
+              fill="#94a3b8"
+              fontSize="10.5"
+              fontFamily="monospace"
+            >
+              17:34h
+            </text>
 
-            {/* Horizontal dashed reference lines for 1.0m (Seca/Meia) and 2.0m (Meia/Cheia) */}
+            {/* Horizontal reference lines for 1.0m and 2.0m */}
             {[1.0, 2.0].map((refH) => {
               const y = heightToY(refH);
               return (
@@ -570,19 +519,18 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
                     y1={y}
                     x2={SVG_WIDTH - PAD_RIGHT}
                     y2={y}
-                    stroke="#0f172a"
-                    strokeOpacity={0.45}
-                    strokeDasharray="4 4"
-                    strokeWidth={1.2}
+                    stroke="#94a3b8"
+                    strokeOpacity={0.22}
+                    strokeDasharray="3 4"
+                    strokeWidth={1}
                   />
                   <text
-                    x={PAD_LEFT - 6}
-                    y={y + 4}
+                    x={PAD_LEFT - 8}
+                    y={y + 3.5}
                     textAnchor="end"
-                    fill="#cbd5e1"
+                    fill="#94a3b8"
                     fontSize="10"
                     fontFamily="monospace"
-                    fontWeight="600"
                   >
                     {refH.toFixed(1).replace('.', ',')}m
                   </text>
@@ -590,20 +538,30 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
               );
             })}
 
-            {/* Two-tone Water Area: Bright Cyan for Enchendo (Rising), Deeper Blue for Secando (Falling) */}
+            {/* Two-tone Muted Oceanographic Fill: Slate-Blue for Enchendo (Rising), Deep Steel for Secando (Falling) */}
             {risingPolygons.map((poly, idx) => (
-              <path key={`rise-${idx}`} d={poly} fill="#00d4ff" opacity={0.95} />
+              <path
+                key={`rise-${idx}`}
+                d={poly}
+                fill="#4b83a6"
+                opacity={0.78}
+              />
             ))}
             {fallingPolygons.map((poly, idx) => (
-              <path key={`fall-${idx}`} d={poly} fill="#0597d8" opacity={0.95} />
+              <path
+                key={`fall-${idx}`}
+                d={poly}
+                fill="#335c75"
+                opacity={0.78}
+              />
             ))}
 
-            {/* Smooth Tide Top Curve Line */}
+            {/* Crisp Tide Top Curve Line */}
             <path
               d={linePath}
               fill="none"
-              stroke="#e0f7ff"
-              strokeWidth={2.2}
+              stroke="#cbd5e1"
+              strokeWidth={2}
               strokeLinecap="round"
             />
 
@@ -616,18 +574,18 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
                   <circle
                     cx={exX}
                     cy={exY}
-                    r={4}
-                    fill={ex.type === 'Cheia' ? '#00d4ff' : '#38bdf8'}
-                    stroke="#ffffff"
+                    r={3.5}
+                    fill="#f8fafc"
+                    stroke="#1e242b"
                     strokeWidth={1.5}
                   />
                   <text
                     x={exX}
-                    y={Math.max(32, exY - 10)}
+                    y={Math.max(30, exY - 10)}
                     textAnchor="middle"
-                    fill="#ffffff"
+                    fill="#e2e8f0"
                     fontSize="10.5"
-                    fontWeight="700"
+                    fontWeight="600"
                     fontFamily="monospace"
                   >
                     {ex.type} {ex.height.toFixed(1).replace('.', ',')}m
@@ -636,13 +594,13 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
               );
             })}
 
-            {/* Bottom White Axis Strip with 3-hour ticks (0h, 3h, 6h, 9h, 12h, 15h, 18h, 21h) */}
+            {/* Bottom Axis Strip with 3-hour ticks */}
             <rect
               x={0}
               y={baseLineY}
               width={SVG_WIDTH}
               height={SVG_HEIGHT - baseLineY}
-              fill="#f8fafc"
+              fill="#14181d"
             />
             {hourTicks.map((h) => {
               const tx = minuteToX(h * 60);
@@ -658,11 +616,10 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
                   />
                   <text
                     x={tx}
-                    y={baseLineY + 21}
+                    y={baseLineY + 20}
                     textAnchor="middle"
-                    fill="#334155"
-                    fontSize="11.5"
-                    fontWeight="700"
+                    fill="#94a3b8"
+                    fontSize="11"
                     fontFamily="monospace"
                   >
                     {h}h
@@ -671,67 +628,67 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
               );
             })}
 
-            {/* Interactive Surfguru Magenta/Crimson Cursor Line, Triangle Marker & Floating Tag */}
+            {/* Interactive Precision Cursor Line, Marker & Callout Tag */}
             {(() => {
               const cx = inspectedPoint.x;
               const cy = inspectedPoint.y;
-              const boxW = 94;
-              const boxH = 38;
+              const boxW = 92;
+              const boxH = 36;
               const clampedBoxX = Math.max(
                 PAD_LEFT + 4,
                 Math.min(SVG_WIDTH - PAD_RIGHT - boxW - 4, cx - boxW / 2)
               );
-              const boxY = Math.max(8, cy - boxH - 16);
+              const boxY = Math.max(8, cy - boxH - 14);
 
               return (
                 <g>
-                  {/* Vertical dashed crimson line from badge to bottom axis */}
                   <line
                     x1={cx}
                     y1={boxY + boxH}
                     x2={cx}
                     y2={baseLineY}
-                    stroke="#be185d"
+                    stroke="#f8fafc"
+                    strokeOpacity={0.75}
+                    strokeWidth={1.25}
+                    strokeDasharray="3 3"
+                  />
+
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={4.5}
+                    fill="#f8fafc"
+                    stroke="#0f172a"
                     strokeWidth={2}
-                    strokeDasharray="4 3"
                   />
 
-                  {/* Inverted triangle marker sitting right on the tide wave surface */}
-                  <polygon
-                    points={`${cx},${cy} ${cx - 6},${cy - 11} ${cx + 6},${cy - 11}`}
-                    fill="#be185d"
-                    stroke="#ffffff"
-                    strokeWidth={1.5}
-                  />
-
-                  {/* Surfguru-style crimson callout badge showing exact clicked time and tide height */}
                   <rect
                     x={clampedBoxX}
                     y={boxY}
                     width={boxW}
                     height={boxH}
-                    rx={6}
-                    fill="#9d174d"
-                    stroke="#ffffff"
-                    strokeWidth={1.2}
+                    rx={5}
+                    fill="#0f172a"
+                    stroke="#475569"
+                    strokeWidth={1}
                   />
                   <text
                     x={clampedBoxX + boxW / 2}
-                    y={boxY + 15}
+                    y={boxY + 14}
                     textAnchor="middle"
-                    fill="#ffffff"
-                    fontSize="11.5"
-                    fontWeight="700"
+                    fill="#f8fafc"
+                    fontSize="11"
+                    fontWeight="600"
                     fontFamily="monospace"
                   >
                     {inspectedPoint.timeFormatted}
                   </text>
                   <text
                     x={clampedBoxX + boxW / 2}
-                    y={boxY + 31}
+                    y={boxY + 28}
                     textAnchor="middle"
-                    fill="#fde047"
-                    fontSize="12"
+                    fill="#cbd5e1"
+                    fontSize="11.5"
                     fontWeight="700"
                     fontFamily="monospace"
                   >
@@ -743,34 +700,48 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
           </svg>
         </div>
 
-        {/* High & Low Tide Summary Boxes Below the Axis (Surfguru Cyan/Blue Badges) */}
-        <div className="bg-[#f8fafc] dark:bg-[#16191e] px-4 py-3 border-t border-slate-200 dark:border-zinc-800 flex flex-wrap items-center justify-around gap-2.5">
+        {/* High & Low Tide Summary Buttons Below the Axis */}
+        <div className="bg-[#f0eae0] dark:bg-[#1a1c20] px-4 py-3 border-t border-[#dcd3c2] dark:border-zinc-800 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           {extremes.map((ex, idx) => {
             const isHigh = ex.type === 'Cheia';
+            const isSelectedExtreme =
+              Math.abs(selectedMinute - ex.minuteOfDay) <= 15;
             return (
               <button
                 key={`${ex.timeFormatted}-${idx}`}
                 type="button"
                 onClick={() => setSelectedMinute(ex.minuteOfDay)}
-                title={`Clique para posicionar o cursor na Maré ${ex.type} (${ex.timeFormatted})`}
-                className={`px-3.5 py-2 rounded-xl border text-left transition-transform hover:scale-[1.02] cursor-pointer flex items-center gap-2.5 shadow-2xs ${
-                  isHigh
-                    ? 'bg-[#00d4ff] border-[#00b4d8] text-slate-950'
-                    : 'bg-[#29a3e3] border-[#0284c7] text-slate-950'
+                title={`Posicionar cursor na Maré ${ex.type} (${ex.timeFormatted})`}
+                className={`px-3 py-2 rounded-lg border text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                  isSelectedExtreme
+                    ? 'bg-zinc-900 text-[#faf7f2] border-zinc-900 dark:bg-zinc-200 dark:text-zinc-950 dark:border-zinc-200'
+                    : 'bg-[#faf7f2] dark:bg-[#22252a] border-[#dcd3c2] dark:border-zinc-700/80 text-zinc-900 dark:text-zinc-100 hover:border-zinc-500'
                 }`}
               >
-                <div className="w-7 h-7 rounded-lg bg-black/10 flex items-center justify-center font-bold text-xs shrink-0">
-                  {isHigh ? '▲' : '▼'}
-                </div>
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-tight leading-none">
+                  <div
+                    className={`text-[11px] font-medium ${
+                      isSelectedExtreme
+                        ? 'text-zinc-300 dark:text-zinc-700'
+                        : 'text-zinc-500 dark:text-zinc-400'
+                    }`}
+                  >
                     Maré {ex.type}
                   </div>
-                  <div className="text-xs sm:text-sm font-extrabold font-mono leading-tight mt-0.5">
+                  <div className="text-xs sm:text-sm font-semibold font-mono tabular-nums mt-0.5">
                     {ex.timeFormatted} ·{' '}
                     {ex.height.toFixed(1).replace('.', ',')} m
                   </div>
                 </div>
+                <span
+                  className={`text-xs font-mono ${
+                    isSelectedExtreme
+                      ? 'text-zinc-200 dark:text-zinc-800'
+                      : 'text-zinc-400 dark:text-zinc-500'
+                  }`}
+                >
+                  {isHigh ? '▲' : '▼'}
+                </span>
               </button>
             );
           })}

@@ -64,28 +64,28 @@ export const WaveEvolutionChart: React.FC<WaveEvolutionChartProps> = ({
     .join(' ');
 
   return (
-    <div className="rounded-2xl bg-[#f0eae0] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-700/80 p-4 sm:p-5">
+    <div className="rounded-xl bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
             Evolução das Ondas, Swell e Maré no Dia
           </h3>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">
-            Toque em um horário no gráfico para abrir o boletim oceanográfico
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            Selecione um horário no gráfico para abrir o boletim técnico
             completo
           </p>
         </div>
-        <div className="flex items-center gap-4 text-xs text-zinc-700 dark:text-zinc-300">
+        <div className="flex items-center gap-4 text-xs text-zinc-600 dark:text-zinc-400">
           <span className="flex items-center gap-1.5">
-            <span className="w-3 h-0.5 bg-teal-600 dark:bg-teal-400 inline-block" />
+            <span className="w-3 h-0.5 bg-[#3b6e8c] dark:bg-[#6ba3c7] inline-block" />
             <span>Onda Total (m)</span>
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-3 h-0.5 bg-emerald-600 dark:bg-emerald-400 inline-block" />
+            <span className="w-3 h-0.5 bg-zinc-500 dark:bg-zinc-400 inline-block" />
             <span>Swell Primário</span>
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-3 h-0.5 border-b border-dashed border-amber-600 dark:border-amber-400 inline-block" />
+            <span className="w-3 h-0.5 border-b border-dashed border-zinc-400 dark:border-zinc-500 inline-block" />
             <span>Maré (m)</span>
           </span>
         </div>
@@ -98,8 +98,8 @@ export const WaveEvolutionChart: React.FC<WaveEvolutionChartProps> = ({
         >
           <defs>
             <linearGradient id="waveAreaGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#0d9488" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#0d9488" stopOpacity="0.02" />
+              <stop offset="0%" stopColor="#3b6e8c" stopOpacity="0.18" />
+              <stop offset="100%" stopColor="#3b6e8c" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -114,7 +114,7 @@ export const WaveEvolutionChart: React.FC<WaveEvolutionChartProps> = ({
                   y1={y}
                   x2={chartWidth - padX}
                   y2={y}
-                  className="stroke-[#d5cbb8] dark:stroke-zinc-800"
+                  className="stroke-[#dcd3c2] dark:stroke-zinc-800"
                   strokeDasharray="3 3"
                   strokeWidth="1"
                 />
@@ -135,23 +135,23 @@ export const WaveEvolutionChart: React.FC<WaveEvolutionChartProps> = ({
           <path
             d={tideLinePath}
             fill="none"
-            stroke="#d97706"
-            strokeWidth="1.5"
+            stroke="#8c8270"
+            strokeWidth="1.25"
             strokeDasharray="4 4"
-            strokeOpacity="0.75"
+            strokeOpacity="0.7"
           />
           <path
             d={swellLinePath}
             fill="none"
-            stroke="#10b981"
-            strokeWidth="2"
+            stroke="#71717a"
+            strokeWidth="1.5"
             strokeLinecap="round"
           />
           <path
             d={waveLinePath}
             fill="none"
-            stroke="#0d9488"
-            strokeWidth="2.75"
+            stroke="#3b6e8c"
+            strokeWidth="2.25"
             strokeLinecap="round"
           />
 
@@ -171,8 +171,8 @@ export const WaveEvolutionChart: React.FC<WaveEvolutionChartProps> = ({
                     y1={padTop - 8}
                     x2={p.x}
                     y2={padTop + plotH}
-                    stroke={isBest ? '#10b981' : '#0d9488'}
-                    strokeWidth="1.5"
+                    stroke="#3b6e8c"
+                    strokeWidth="1"
                     strokeDasharray="2 2"
                   />
                 )}
@@ -189,12 +189,10 @@ export const WaveEvolutionChart: React.FC<WaveEvolutionChartProps> = ({
                   x={p.x}
                   y={p.yWave - 10}
                   textAnchor="middle"
-                  className={`text-[11px] font-mono font-semibold ${
-                    isBest
-                      ? 'fill-emerald-700 dark:fill-emerald-300'
-                      : isSelected
-                        ? 'fill-teal-700 dark:fill-teal-300'
-                        : 'fill-zinc-800 dark:fill-zinc-200'
+                  className={`text-[11px] font-mono ${
+                    isBest || isSelected
+                      ? 'fill-zinc-950 dark:fill-white font-bold'
+                      : 'fill-zinc-700 dark:fill-zinc-300 font-medium'
                   }`}
                 >
                   {p.hour.waveHeight.toFixed(1).replace('.', ',')}m
@@ -203,13 +201,11 @@ export const WaveEvolutionChart: React.FC<WaveEvolutionChartProps> = ({
                 <circle
                   cx={p.x}
                   cy={p.yWave}
-                  r={isBest || isSelected ? 5.5 : 4}
+                  r={isBest || isSelected ? 4.5 : 3.5}
                   className={
-                    isBest
-                      ? 'fill-emerald-500 stroke-[#faf7f2] dark:stroke-zinc-900 stroke-2'
-                      : isSelected
-                        ? 'fill-teal-500 stroke-[#faf7f2] dark:stroke-zinc-900 stroke-2'
-                        : 'fill-teal-600 dark:fill-teal-400 stroke-[#faf7f2] dark:stroke-zinc-900 stroke-2'
+                    isBest || isSelected
+                      ? 'fill-zinc-900 dark:fill-zinc-100 stroke-[#faf7f2] dark:stroke-zinc-900 stroke-2'
+                      : 'fill-[#3b6e8c] dark:fill-[#6ba3c7] stroke-[#faf7f2] dark:stroke-zinc-900 stroke-2'
                   }
                 />
 
@@ -219,8 +215,8 @@ export const WaveEvolutionChart: React.FC<WaveEvolutionChartProps> = ({
                   textAnchor="middle"
                   className={`text-[11px] font-mono ${
                     isBest
-                      ? 'fill-emerald-700 dark:fill-emerald-400 font-bold'
-                      : 'fill-zinc-600 dark:fill-zinc-400 group-hover:fill-zinc-900 dark:group-hover:fill-white'
+                      ? 'fill-zinc-950 dark:fill-white font-bold'
+                      : 'fill-zinc-500 dark:fill-zinc-400 group-hover:fill-zinc-900 dark:group-hover:fill-white'
                   }`}
                 >
                   {p.hour.timeLabel}

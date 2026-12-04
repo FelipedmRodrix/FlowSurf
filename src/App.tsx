@@ -6,24 +6,14 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   Waves,
-  Wind,
-  MapPin,
   Star,
   WifiOff,
-  Database,
-  CheckCircle2,
   Calendar,
-  Sparkles,
   Home,
   Map as MapIcon,
   ArrowRight,
-  ShieldAlert,
   Sun,
   Moon,
-  Clock,
-  Compass,
-  Gauge,
-  AlertTriangle,
   Navigation,
   ChevronLeft,
   ChevronRight,
@@ -106,7 +96,7 @@ export default function App() {
   const isInitialPageLoadRef = useRef<boolean>(true);
   const detailedSectionRef = useRef<HTMLDivElement | null>(null);
 
-  // Refs & state for horizontal drag-to-scroll and Left/Right arrow buttons on the 14-day date filter
+  // Refs & state for horizontal drag-to-scroll and Left/Right arrow buttons on the 30-day date filter
   const dateFilterScrollRef = useRef<HTMLDivElement | null>(null);
   const isMouseDownOnDatesRef = useRef<boolean>(false);
   const hasDraggedDatesRef = useRef<boolean>(false);
@@ -271,7 +261,7 @@ export default function App() {
   const currentSpot: FortalezaSpot =
     FORTALEZA_SPOTS.find((s) => s.id === selectedSpotId) || FORTALEZA_SPOTS[0];
 
-  // Reference days list from overviewForecasts or spotForecast for the 14-day filter bar
+  // Reference days list from overviewForecasts or spotForecast for the 30-day filter bar
   const referenceDays: DayForecast[] =
     spotForecast?.days || overviewForecasts[0]?.days || [];
   const safeDayIndex =
@@ -311,7 +301,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#f2ede4] dark:bg-[#18191c] text-zinc-900 dark:text-zinc-100 pb-24 md:pb-12 flex flex-col transition-colors duration-150">
       {/* Top Bar following the strict 3-zone contract */}
-      <header className="sticky top-0 z-30 h-14 bg-[#f7f3eb] dark:bg-[#1e2024] border-b border-[#ded6c6] dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between gap-8 shadow-2xs">
+      <header className="sticky top-0 z-30 h-14 bg-[#f7f3eb] dark:bg-[#1e2024] border-b border-[#ded6c6] dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between gap-8">
         {/* Zone 1: Single text element wordmark */}
         <a
           href="#inicio"
@@ -319,7 +309,7 @@ export default function App() {
             e.preventDefault();
             setActiveTab('inicio');
           }}
-          className="text-lg font-bold tracking-tight text-zinc-900 dark:text-white whitespace-nowrap shrink-0"
+          className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 whitespace-nowrap shrink-0"
         >
           FortalSurf
         </a>
@@ -356,32 +346,27 @@ export default function App() {
       </header>
 
       {/* Sub-header Workspace Toolbar: Cache Status, Last Update Timestamp & Single Icon Theme Toggle */}
-      <div className="bg-[#ebe4d8] dark:bg-[#1b1d21] border-b border-[#ded6c6] dark:border-zinc-800 px-4 sm:px-6 py-2.5">
+      <div className="bg-[#ebe4d8] dark:bg-[#1b1d21] border-b border-[#ded6c6] dark:border-zinc-800 px-4 sm:px-6 py-2">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
           {/* Cache & Last Updated Status */}
-          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
             {!isOnline || cacheReason === 'offline' ? (
-              <span className="flex items-center gap-1.5 text-amber-800 dark:text-amber-300 font-medium">
-                <WifiOff className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
-                <span>Modo Offline — Dados Exibidos do Cache Local</span>
+              <span className="text-zinc-800 dark:text-zinc-200 font-medium">
+                Modo Offline — Dados Exibidos do Cache Local
               </span>
             ) : isFromCache ? (
-              <span className="flex items-center gap-1.5 text-zinc-700 dark:text-zinc-300 font-medium">
-                <Database className="w-3.5 h-3.5 text-zinc-600 dark:text-zinc-400 shrink-0" />
-                <span>Dados em Cache Validado (30 Dias · Atualização Automática)</span>
+              <span>
+                Dados em Cache Validado (30 Dias · Atualização Automática)
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 text-zinc-800 dark:text-zinc-300 font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-                <span>Previsão de 30 Dias Atualizada Automaticamente</span>
-              </span>
+              <span>Previsão de 30 Dias Atualizada Automaticamente</span>
             )}
 
-            <span className="text-zinc-400 dark:text-zinc-600">·</span>
+            <span aria-hidden="true">·</span>
 
-            <span className="text-zinc-700 dark:text-zinc-300 font-mono">
+            <span className="font-mono">
               Última atualização:{' '}
-              <strong className="text-zinc-950 dark:text-white">
+              <strong className="text-zinc-900 dark:text-zinc-200 font-semibold">
                 {lastUpdatedIso ? formatTimestampPtBr(lastUpdatedIso) : '--:--'}
               </strong>
             </span>
@@ -393,7 +378,7 @@ export default function App() {
               onClick={() =>
                 setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
               }
-              className="min-h-[36px] min-w-[36px] p-2 rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#dcd3c2] dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white hover:bg-[#e5dec9] dark:hover:bg-zinc-800 transition-colors cursor-pointer flex items-center justify-center shrink-0 shadow-2xs"
+              className="min-h-[34px] min-w-[34px] p-1.5 rounded-lg bg-[#faf7f2] dark:bg-[#22252a] border border-[#dcd3c2] dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-[#e5dec9] dark:hover:bg-zinc-800 transition-colors cursor-pointer flex items-center justify-center shrink-0"
               aria-label={
                 theme === 'dark'
                   ? 'Mudar para modo claro (Bege Sólido)'
@@ -406,7 +391,7 @@ export default function App() {
               }
             >
               {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-amber-400" />
+                <Sun className="w-4 h-4 text-zinc-200" />
               ) : (
                 <Moon className="w-4 h-4 text-zinc-700" />
               )}
@@ -419,12 +404,14 @@ export default function App() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
         {/* Offline Banner Alert when offline */}
         {(!isOnline || cacheReason === 'offline') && (
-          <div className="rounded-2xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-700 p-4 flex items-start sm:items-center gap-3">
-            <WifiOff className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
-            <div className="text-xs sm:text-sm text-zinc-800 dark:text-zinc-200">
-              <strong>Você está visualizando dados em cache offline.</strong>{' '}
+          <div className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-4 flex items-start sm:items-center gap-3">
+            <WifiOff className="w-4 h-4 text-zinc-600 dark:text-zinc-400 shrink-0 mt-0.5 sm:mt-0" />
+            <div className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300">
+              <strong className="text-zinc-900 dark:text-zinc-100">
+                Você está visualizando dados em cache offline.
+              </strong>{' '}
               Esta é a última previsão consultada e armazenada no dispositivo em{' '}
-              <span className="font-mono font-bold underline">
+              <span className="font-mono font-semibold underline">
                 {lastUpdatedIso ? formatTimestampPtBr(lastUpdatedIso) : '--:--'}
               </span>
               . Os dados serão atualizados automaticamente assim que a conexão
@@ -435,7 +422,7 @@ export default function App() {
 
         {/* Error state if any */}
         {errorMessage && (
-          <div className="rounded-2xl bg-rose-500/15 dark:bg-rose-950/50 border border-rose-600/40 dark:border-rose-500/40 p-4 text-sm text-rose-900 dark:text-rose-200">
+          <div className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-4 text-sm text-zinc-800 dark:text-zinc-200">
             <span>{errorMessage}</span>
           </div>
         )}
@@ -443,20 +430,17 @@ export default function App() {
         {/* 30-DAY DATE FILTER STRIP with Coastal Swell Power Colors, Drag-to-Scroll and Left/Right Arrow Buttons */}
         <section
           aria-label="Filtro por data para os próximos 30 dias colorido pela potência do swell na costa"
-          className="space-y-2.5"
+          className="space-y-2"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-              <Calendar className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300" />
-              <span>
-                Radar de Swell na Costa — Próximos {referenceDays.length || 30}{' '}
-                Dias (Arraste para o lado ou use as setas):
-              </span>
+            <div className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              Radar de Swell na Costa — Próximos {referenceDays.length || 30}{' '}
+              Dias (Arraste para o lado ou use as setas)
             </div>
             {activeDay && (
-              <span className="text-xs font-mono text-zinc-700 dark:text-zinc-300">
+              <span className="text-xs font-mono text-zinc-600 dark:text-zinc-400">
                 Exibindo:{' '}
-                <strong className="text-zinc-950 dark:text-white">
+                <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">
                   {activeDay.summary.dayOfWeekFull} (
                   {activeDay.summary.dateFormatted})
                 </strong>
@@ -464,34 +448,34 @@ export default function App() {
             )}
           </div>
 
-          {/* 6-Color Coastal Swell Power Legend */}
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] font-medium">
-            <span className="text-zinc-600 dark:text-zinc-400 mr-0.5">
-              Potência do mar na costa:
+          {/* Minimalist Unboxed 6-Color Coastal Swell Power Legend */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-zinc-600 dark:text-zinc-400">
+            <span className="font-medium text-zinc-500 dark:text-zinc-400">
+              Potência na costa:
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-sky-500/15 dark:bg-sky-950/70 border border-sky-500/40 text-sky-900 dark:text-sky-200">
-              <span className="w-2 h-2 rounded-full bg-sky-500 shrink-0" />
-              Azul: Mar Baixo
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-sky-600 dark:bg-sky-500 shrink-0" />
+              <span>Azul: Mar Baixo</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-white dark:bg-zinc-200 border border-zinc-300 dark:border-zinc-400 text-zinc-900">
-              <span className="w-2 h-2 rounded-full bg-zinc-500 shrink-0" />
-              Branca: Fraco / Subindo
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-white border border-zinc-400 shrink-0" />
+              <span>Branca: Fraco / Subindo</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-400/25 dark:bg-amber-500/25 border border-amber-500/60 text-amber-950 dark:text-amber-200">
+            <span className="inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-              Amarelo: Já Tem Onda
+              <span>Amarelo: Já Tem Onda</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-orange-500/25 dark:bg-orange-500/30 border border-orange-500/60 text-orange-950 dark:text-orange-200">
+            <span className="inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
-              Laranja: Swell na Costa
+              <span>Laranja: Swell na Costa</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-red-600/25 dark:bg-red-600/30 border border-red-600/60 text-red-950 dark:text-red-200">
+            <span className="inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-red-600 shrink-0" />
-              Vermelho: Mar Gigante
+              <span>Vermelho: Mar Gigante</span>
             </span>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-purple-600/25 dark:bg-purple-600/30 border border-purple-500/60 text-purple-950 dark:text-purple-200">
-              <span className="w-2 h-2 rounded-full bg-purple-500 shrink-0" />
-              Roxo: Swell Épico
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-purple-600 shrink-0" />
+              <span>Roxo: Swell Épico</span>
             </span>
           </div>
 
@@ -503,13 +487,13 @@ export default function App() {
               disabled={!canScrollDatesLeft}
               aria-label="Rolar datas para a esquerda"
               title="Rolar datas para a esquerda"
-              className={`min-h-[54px] min-w-[40px] rounded-2xl border flex items-center justify-center transition-all shrink-0 ${
+              className={`min-h-[52px] min-w-[38px] rounded-lg border flex items-center justify-center transition-colors shrink-0 ${
                 canScrollDatesLeft
-                  ? 'bg-[#faf7f2] dark:bg-[#22252a] border-[#dcd3c2] dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 hover:bg-[#e8e1d3] dark:hover:bg-zinc-800 cursor-pointer shadow-2xs'
-                  : 'bg-[#faf7f2]/50 dark:bg-[#22252a]/40 border-[#dcd3c2]/50 dark:border-zinc-800 text-zinc-400 dark:text-zinc-600 cursor-not-allowed opacity-50'
+                  ? 'bg-[#faf7f2] dark:bg-[#22252a] border-[#dcd3c2] dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 hover:bg-[#e8e1d3] dark:hover:bg-zinc-800 cursor-pointer'
+                  : 'bg-[#faf7f2]/40 dark:bg-[#22252a]/40 border-[#dcd3c2]/50 dark:border-zinc-800 text-zinc-400 dark:text-zinc-600 cursor-not-allowed opacity-50'
               }`}
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="w-4 h-4" />
             </button>
 
             {/* Draggable Horizontal Date Track */}
@@ -520,13 +504,12 @@ export default function App() {
               onMouseMove={handleDateStripMouseMove}
               onMouseUp={handleDateStripMouseUpOrLeave}
               onMouseLeave={handleDateStripMouseUpOrLeave}
-              className={`flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar py-1.5 px-0.5 select-none ${
+              className={`flex-1 flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5 select-none ${
                 isDraggingDates ? 'cursor-grabbing' : 'cursor-grab'
               }`}
             >
               {referenceDays.map((d, idx) => {
                 const isSelected = idx === safeDayIndex;
-                // Format label like "Hoje", "Amanhã", "04/12 Sexta", "05/12 Sábado"
                 const firstWordOfDay =
                   d.summary.dayOfWeekFull.split('-')[0] ||
                   d.summary.dayOfWeekShort;
@@ -552,7 +535,6 @@ export default function App() {
                 );
                 const hasSurfableBeachOnDay = surfableSummariesOnDay.length > 0;
 
-                // Use the surfable spots if any exist on this day, otherwise use the north-shore spots to measure low/rising sea
                 const referencePool =
                   surfableSummariesOnDay.length > 0
                     ? surfableSummariesOnDay
@@ -578,16 +560,7 @@ export default function App() {
                       )
                     : d.summary.predominantWaveHeight;
 
-                // Classify day into the 6 requested swell power color tiers:
-                // CRITICAL RULE: If all beaches on this day are "Baixa Qualidade" (!hasSurfableBeachOnDay),
-                // the day MUST NEVER be Amarelo, Laranja, Vermelho, or Roxo — only Azul (Mar Baixo) or Branca (Fraco / Subindo),
-                // even if the same color repeats for several days in a row.
-                // 1. Azul: Mar baixo (condição baixa, < 0.4m e < 12 kJ)
-                // 2. Branca: Melhorou um pouco mas ainda ruim (condição baixa com 0.4m–0.5m ou 12–27 kJ)
-                // 3. Amarelo: Já tem onda (dia com praia surfável Regular/Boa, 0.6m–0.9m ou >= 24 kJ)
-                // 4. Laranja: Swell na costa (dia surfável com 1.0m–1.4m ou >= 65 kJ)
-                // 5. Vermelho: Mar gigante (dia surfável com 1.5m–1.9m ou >= 145 kJ)
-                // 6. Roxo: Swell épico (dia surfável com >= 2.0m ou >= 260 kJ)
+                // Classify day into the 6 requested swell power color tiers
                 let swellTier: {
                   label: string;
                   dotClass: string;
@@ -602,14 +575,14 @@ export default function App() {
                 ) {
                   swellTier = {
                     label: 'Swell Épico',
-                    dotClass: 'bg-purple-300',
+                    dotClass: 'bg-purple-400',
                     cardClass:
-                      'bg-purple-600/25 dark:bg-purple-900/55 border-purple-500/70 dark:border-purple-400/70 text-purple-950 dark:text-purple-100 hover:bg-purple-600/35',
+                      'bg-purple-900/15 dark:bg-purple-950/50 border-purple-600/50 dark:border-purple-500/50 text-purple-950 dark:text-purple-100 hover:bg-purple-900/25',
                     selectedClass:
-                      'bg-purple-700 dark:bg-purple-700 border-purple-950 dark:border-white text-white ring-2 ring-purple-500/70 dark:ring-purple-300 shadow-sm',
+                      'bg-purple-800 dark:bg-purple-700 border-purple-950 dark:border-purple-300 text-white',
                     subTextClass: isSelected
                       ? 'text-purple-100'
-                      : 'text-purple-900 dark:text-purple-200',
+                      : 'text-purple-900/80 dark:text-purple-200/80',
                   };
                 } else if (
                   hasSurfableBeachOnDay &&
@@ -617,14 +590,14 @@ export default function App() {
                 ) {
                   swellTier = {
                     label: 'Mar Gigante',
-                    dotClass: 'bg-red-300',
+                    dotClass: 'bg-red-400',
                     cardClass:
-                      'bg-red-600/25 dark:bg-red-900/55 border-red-500/70 dark:border-red-400/70 text-red-950 dark:text-red-100 hover:bg-red-600/35',
+                      'bg-red-900/15 dark:bg-red-950/50 border-red-600/50 dark:border-red-500/50 text-red-950 dark:text-red-100 hover:bg-red-900/25',
                     selectedClass:
-                      'bg-red-600 dark:bg-red-600 border-red-950 dark:border-white text-white ring-2 ring-red-500/70 dark:ring-red-300 shadow-sm',
+                      'bg-red-700 dark:bg-red-700 border-red-950 dark:border-red-300 text-white',
                     subTextClass: isSelected
                       ? 'text-red-100'
-                      : 'text-red-900 dark:text-red-200',
+                      : 'text-red-900/80 dark:text-red-200/80',
                   };
                 } else if (
                   hasSurfableBeachOnDay &&
@@ -632,26 +605,26 @@ export default function App() {
                 ) {
                   swellTier = {
                     label: 'Swell na Costa',
-                    dotClass: 'bg-orange-300',
+                    dotClass: 'bg-orange-400',
                     cardClass:
-                      'bg-orange-500/25 dark:bg-orange-900/55 border-orange-500/70 dark:border-orange-400/70 text-orange-950 dark:text-orange-100 hover:bg-orange-500/35',
+                      'bg-orange-500/20 dark:bg-orange-950/50 border-orange-500/55 dark:border-orange-500/50 text-orange-950 dark:text-orange-100 hover:bg-orange-500/30',
                     selectedClass:
-                      'bg-orange-600 dark:bg-orange-500 border-orange-950 dark:border-white text-white ring-2 ring-orange-500/70 dark:ring-orange-200 shadow-sm',
+                      'bg-orange-600 dark:bg-orange-600 border-orange-950 dark:border-orange-200 text-white',
                     subTextClass: isSelected
                       ? 'text-orange-100'
-                      : 'text-orange-900 dark:text-orange-200',
+                      : 'text-orange-900/80 dark:text-orange-200/80',
                   };
                 } else if (hasSurfableBeachOnDay) {
                   swellTier = {
                     label: 'Já Tem Onda',
-                    dotClass: 'bg-amber-500 dark:bg-amber-300',
+                    dotClass: 'bg-amber-500 dark:bg-amber-400',
                     cardClass:
-                      'bg-amber-400/30 dark:bg-amber-500/25 border-amber-500/80 dark:border-amber-400/70 text-amber-950 dark:text-amber-100 hover:bg-amber-400/45',
+                      'bg-amber-400/25 dark:bg-amber-500/20 border-amber-500/60 dark:border-amber-400/50 text-amber-950 dark:text-amber-100 hover:bg-amber-400/35',
                     selectedClass:
-                      'bg-amber-400 dark:bg-amber-400 border-amber-950 dark:border-white text-zinc-950 ring-2 ring-amber-500/80 dark:ring-amber-200 shadow-sm',
+                      'bg-amber-400 dark:bg-amber-400 border-zinc-900 dark:border-white text-zinc-950',
                     subTextClass: isSelected
                       ? 'text-zinc-900'
-                      : 'text-amber-900 dark:text-amber-200',
+                      : 'text-amber-900/85 dark:text-amber-200/85',
                   };
                 } else if (
                   peakNorthWaveHeight >= 0.4 ||
@@ -659,24 +632,24 @@ export default function App() {
                 ) {
                   swellTier = {
                     label: 'Fraco / Subindo',
-                    dotClass: 'bg-zinc-500',
+                    dotClass: 'bg-zinc-400',
                     cardClass:
                       'bg-white dark:bg-zinc-100 border-zinc-300 dark:border-zinc-300 text-zinc-900 hover:border-zinc-500',
                     selectedClass:
-                      'bg-white dark:bg-white border-zinc-950 dark:border-teal-400 text-zinc-950 ring-2 ring-zinc-900 dark:ring-teal-400 shadow-sm',
+                      'bg-white dark:bg-white border-zinc-950 dark:border-zinc-400 text-zinc-950 ring-1 ring-zinc-900',
                     subTextClass: 'text-zinc-600',
                   };
                 } else {
                   swellTier = {
                     label: 'Mar Baixo',
-                    dotClass: 'bg-sky-400',
+                    dotClass: 'bg-sky-500',
                     cardClass:
-                      'bg-sky-500/20 dark:bg-sky-950/75 border-sky-500/55 dark:border-sky-500/50 text-sky-950 dark:text-sky-100 hover:bg-sky-500/30',
+                      'bg-sky-700/15 dark:bg-sky-950/60 border-sky-600/45 dark:border-sky-600/45 text-sky-950 dark:text-sky-100 hover:bg-sky-700/25',
                     selectedClass:
-                      'bg-sky-700 dark:bg-sky-600 border-sky-950 dark:border-white text-white ring-2 ring-sky-500/70 dark:ring-sky-300 shadow-sm',
+                      'bg-sky-800 dark:bg-sky-700 border-sky-950 dark:border-sky-300 text-white',
                     subTextClass: isSelected
                       ? 'text-sky-100'
-                      : 'text-sky-800 dark:text-sky-300',
+                      : 'text-sky-900/80 dark:text-sky-300/80',
                   };
                 }
 
@@ -706,22 +679,22 @@ export default function App() {
                       setSelectedDayIndex(idx);
                       setShowAllDaysStacked(false);
                     }}
-                    className={`min-h-[54px] px-4 py-2 rounded-2xl border text-left transition-all shrink-0 flex flex-col justify-center ${
+                    className={`min-h-[52px] px-3.5 py-2 rounded-lg border text-left transition-colors shrink-0 flex flex-col justify-center ${
                       isDraggingDates ? 'cursor-grabbing' : 'cursor-pointer'
                     } ${
                       isSelected ? swellTier.selectedClass : swellTier.cardClass
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold whitespace-nowrap">
+                      <span className="text-xs font-semibold whitespace-nowrap">
                         {chipTitle}
                       </span>
                       <span
-                        className={`w-2 h-2 rounded-full shrink-0 ${swellTier.dotClass}`}
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${swellTier.dotClass}`}
                       />
                     </div>
                     <div
-                      className={`text-[11px] font-mono whitespace-nowrap mt-0.5 font-semibold ${swellTier.subTextClass}`}
+                      className={`text-[11px] font-mono whitespace-nowrap mt-0.5 ${swellTier.subTextClass}`}
                     >
                       {chipSubtitle}
                     </div>
@@ -737,13 +710,13 @@ export default function App() {
               disabled={!canScrollDatesRight}
               aria-label="Rolar datas para a direita"
               title="Rolar datas para a direita"
-              className={`min-h-[54px] min-w-[40px] rounded-2xl border flex items-center justify-center transition-all shrink-0 ${
+              className={`min-h-[52px] min-w-[38px] rounded-lg border flex items-center justify-center transition-colors shrink-0 ${
                 canScrollDatesRight
-                  ? 'bg-[#faf7f2] dark:bg-[#22252a] border-[#dcd3c2] dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 hover:bg-[#e8e1d3] dark:hover:bg-zinc-800 cursor-pointer shadow-2xs'
-                  : 'bg-[#faf7f2]/50 dark:bg-[#22252a]/40 border-[#dcd3c2]/50 dark:border-zinc-800 text-zinc-400 dark:text-zinc-600 cursor-not-allowed opacity-50'
+                  ? 'bg-[#faf7f2] dark:bg-[#22252a] border-[#dcd3c2] dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 hover:bg-[#e8e1d3] dark:hover:bg-zinc-800 cursor-pointer'
+                  : 'bg-[#faf7f2]/40 dark:bg-[#22252a]/40 border-[#dcd3c2]/50 dark:border-zinc-800 text-zinc-400 dark:text-zinc-600 cursor-not-allowed opacity-50'
               }`}
             >
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </section>
@@ -752,61 +725,56 @@ export default function App() {
         {activeTab === 'inicio' && (
           <div className="space-y-6">
             {/* 1. RESUMO DO SURF NO DIA SELECIONADO */}
-            <section className="rounded-3xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-700/80 p-5 sm:p-6 space-y-5 shadow-xs">
+            <section className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-5 sm:p-6 space-y-5">
               {isLoading && overviewForecasts.length === 0 ? (
                 <div className="py-8 text-center text-sm text-zinc-600 dark:text-zinc-400">
                   Carregando resumo das praias de Fortaleza...
                 </div>
               ) : allBeachesLowQualityOnSelectedDate ? (
                 /* Low Quality Surf Alert Banner when no beach has good surf on the selected day */
-                <div className="rounded-2xl bg-[#f0eae0] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-700 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
-                    <div className="w-11 h-11 rounded-2xl bg-rose-500/15 border border-rose-600/30 flex items-center justify-center text-rose-800 dark:text-rose-300 shrink-0">
-                      <AlertTriangle className="w-6 h-6" />
+                <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-5">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-zinc-500 dark:text-zinc-400">
+                      <span>
+                        Resumo do Dia ·{' '}
+                        {activeDay?.summary.dayOfWeekFull || 'Hoje'} (
+                        {activeDay?.summary.dateFormatted})
+                      </span>
+                      <span>·</span>
+                      <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                        Baixa Qualidade para o Surf
+                      </span>
                     </div>
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-mono uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">
-                          Resumo do Dia ·{' '}
-                          {activeDay?.summary.dayOfWeekFull || 'Hoje'} (
-                          {activeDay?.summary.dateFormatted})
-                        </span>
-                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-rose-600/15 text-rose-900 dark:text-rose-200 border border-rose-600/30">
-                          Baixa Qualidade para o Surf
-                        </span>
-                      </div>
-                      <h1 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white">
-                        Condições de baixa qualidade para o surf neste dia em
-                        Fortaleza
-                      </h1>
-                      <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed max-w-3xl">
-                        {bestBeachOnSelectedDate?.summary?.spotFitDiagnosis ||
-                          'Vento forte, maré desfavorável ou pouca potência de onda prejudicam a formação nas praias de Fortaleza hoje.'}{' '}
-                        Se quiser cair na água mesmo assim, a opção menos
-                        afetada é{' '}
-                        <strong>{bestBeachOnSelectedDate?.spot.name}</strong>{' '}
-                        entre{' '}
-                        <strong>
-                          {bestBeachOnSelectedDate?.summary?.bestTimeWindow}
-                        </strong>
-                        .
-                      </p>
-                    </div>
+                    <h1 className="text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
+                      Condições de baixa qualidade para o surf neste dia em
+                      Fortaleza
+                    </h1>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed max-w-3xl">
+                      {bestBeachOnSelectedDate?.summary?.spotFitDiagnosis ||
+                        'Vento forte, maré desfavorável ou pouca potência de onda prejudicam a formação nas praias de Fortaleza hoje.'}{' '}
+                      Se quiser cair na água mesmo assim, a opção menos afetada
+                      é <strong>{bestBeachOnSelectedDate?.spot.name}</strong>{' '}
+                      entre{' '}
+                      <strong>
+                        {bestBeachOnSelectedDate?.summary?.bestTimeWindow}
+                      </strong>
+                      .
+                    </p>
                   </div>
                 </div>
               ) : (
                 /* Clean Daily Recommendation Summary Card */
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                  <div className="space-y-2 max-w-3xl">
+                  <div className="space-y-1.5 max-w-3xl">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-mono uppercase tracking-wider text-zinc-600 dark:text-zinc-400 font-semibold">
+                      <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
                         Resumo do Surf no Dia ·{' '}
                         {activeDay?.summary.dayOfWeekFull} (
                         {activeDay?.summary.dateFormatted})
                       </span>
                       {bestBeachOnSelectedDate?.summary && (
                         <span
-                          className={`text-xs font-semibold px-2.5 py-0.5 rounded-lg border ${getConditionBadgeStyle(
+                          className={`text-xs font-medium px-2.5 py-0.5 rounded-md border ${getConditionBadgeStyle(
                             bestBeachOnSelectedDate.summary.overallCondition
                           )}`}
                         >
@@ -816,7 +784,7 @@ export default function App() {
                       )}
                     </div>
 
-                    <h1 className="text-xl sm:text-3xl font-bold text-zinc-900 dark:text-white tracking-tight">
+                    <h1 className="text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
                       Melhor opção para{' '}
                       {safeDayIndex === 0
                         ? 'hoje'
@@ -829,13 +797,13 @@ export default function App() {
                       </span>
                     </h1>
 
-                    <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                    <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
                       {bestBeachOnSelectedDate?.summary?.spotFitDiagnosis}
                       {goodBeachesOnSelectedDate.length > 1 && (
                         <>
                           {' '}
                           Outras praias que funcionam bem neste dia:{' '}
-                          <strong>
+                          <strong className="text-zinc-900 dark:text-zinc-100">
                             {goodBeachesOnSelectedDate
                               .slice(1)
                               .map((item) => item.spot.name)
@@ -854,24 +822,19 @@ export default function App() {
                         (win, i) => (
                           <div
                             key={`${win.periodLabel}-${i}`}
-                            className="rounded-2xl bg-[#f0eae0] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-700 px-4 py-3 flex items-center gap-3"
+                            className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 px-4 py-3"
                           >
-                            <div className="w-9 h-9 rounded-xl bg-[#e6dfd1] dark:bg-zinc-800 border border-[#d5cbb8] dark:border-zinc-700 flex items-center justify-center text-zinc-800 dark:text-zinc-200 shrink-0">
-                              <Clock className="w-4 h-4" />
+                            <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                              {bestBeachOnSelectedDate.spot.shortName} ·{' '}
+                              {win.periodLabel}
                             </div>
-                            <div>
-                              <div className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
-                                {bestBeachOnSelectedDate.spot.shortName} ·{' '}
-                                {win.periodLabel}
-                              </div>
-                              <div className="text-sm font-bold text-zinc-900 dark:text-white font-mono">
-                                {win.timeRangeLabel}
-                              </div>
-                              <div className="text-[11px] text-zinc-600 dark:text-zinc-400 font-mono">
-                                Maré{' '}
-                                {win.tideHeight.toFixed(1).replace('.', ',')}m (
-                                {win.tideState})
-                              </div>
+                            <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-0.5">
+                              {win.timeRangeLabel}
+                            </div>
+                            <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono mt-0.5">
+                              Maré{' '}
+                              {win.tideHeight.toFixed(1).replace('.', ',')}m (
+                              {win.tideState})
                             </div>
                           </div>
                         )
@@ -883,40 +846,37 @@ export default function App() {
 
               {/* The 4 Core Surfer Metrics Summary Bar for the Selected Day */}
               {bestBeachOnSelectedDate?.summary && (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-[#ded6c6] dark:border-zinc-700/80">
-                  <div className="rounded-2xl bg-[#f0eae0] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
-                    <div className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5">
-                      <Compass className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300" />
-                      <span>Maré no Dia</span>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-[#ded6c6] dark:border-zinc-800">
+                  <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
+                    <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                      Maré no Dia
                     </div>
-                    <div className="text-sm font-bold text-zinc-900 dark:text-white font-mono mt-1">
+                    <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1">
                       {bestBeachOnSelectedDate.summary.tideSummary}
                     </div>
-                    <div className="text-[11px] text-zinc-600 dark:text-zinc-400 mt-0.5">
+                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
                       Ciclo semidiurno (2 cheias / 2 secas)
                     </div>
                   </div>
 
-                  <div className="rounded-2xl bg-[#f0eae0] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
-                    <div className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5">
-                      <Wind className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300" />
-                      <span>Vento no Dia</span>
+                  <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
+                    <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                      Vento no Dia
                     </div>
-                    <div className="text-sm font-bold text-zinc-900 dark:text-white font-mono mt-1">
+                    <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1">
                       {bestBeachOnSelectedDate.summary.predominantWindStrength}{' '}
                       (Mín {bestBeachOnSelectedDate.summary.minWindSpeed} km/h)
                     </div>
-                    <div className="text-[11px] text-zinc-600 dark:text-zinc-400 mt-0.5">
+                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
                       {bestBeachOnSelectedDate.summary.predominantCurrent}
                     </div>
                   </div>
 
-                  <div className="rounded-2xl bg-[#f0eae0] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
-                    <div className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5">
-                      <Gauge className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300" />
-                      <span>Potência da Onda</span>
+                  <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
+                    <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                      Potência da Onda
                     </div>
-                    <div className="text-sm font-bold text-zinc-900 dark:text-white font-mono mt-1">
+                    <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1">
                       {
                         bestBeachOnSelectedDate.summary
                           .predominantWavePowerLabel
@@ -924,7 +884,7 @@ export default function App() {
                       ({bestBeachOnSelectedDate.summary.predominantWaveEnergyKj}{' '}
                       kJ)
                     </div>
-                    <div className="text-[11px] text-zinc-600 dark:text-zinc-400 font-mono mt-0.5">
+                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono mt-0.5">
                       Ondas de{' '}
                       {bestBeachOnSelectedDate.summary.predominantWaveHeight
                         .toFixed(1)
@@ -933,12 +893,11 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="rounded-2xl bg-[#f0eae0] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
-                    <div className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5">
-                      <Waves className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300" />
-                      <span>Direção do Swell</span>
+                  <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
+                    <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                      Direção do Swell
                     </div>
-                    <div className="text-sm font-bold text-zinc-900 dark:text-white font-mono mt-1 flex items-center gap-1.5">
+                    <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1 flex items-center gap-1.5">
                       <span>
                         {
                           bestBeachOnSelectedDate.summary
@@ -947,7 +906,7 @@ export default function App() {
                         ({bestBeachOnSelectedDate.summary.predominantPeriod}s)
                       </span>
                       <Navigation
-                        className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300"
+                        className="w-3.5 h-3.5 text-zinc-600 dark:text-zinc-400"
                         style={{
                           transform: `rotate(${
                             bestBeachOnSelectedDate.summary
@@ -956,7 +915,7 @@ export default function App() {
                         }}
                       />
                     </div>
-                    <div className="text-[11px] text-zinc-600 dark:text-zinc-400 font-mono mt-0.5">
+                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono mt-0.5">
                       Pico de período:{' '}
                       {bestBeachOnSelectedDate.summary.bestSwellPeriod}s
                     </div>
@@ -965,7 +924,7 @@ export default function App() {
               )}
             </section>
 
-            {/* INTERACTIVE SURFGURU-STYLE TIDE TABLE CHART FOR THE SELECTED DAY */}
+            {/* INTERACTIVE TIDE TABLE CHART FOR THE SELECTED DAY */}
             {activeDay && (
               <TideTableChart
                 day={activeDay}
@@ -984,20 +943,19 @@ export default function App() {
             <section className="space-y-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-white">
+                  <h2 className="text-lg sm:text-xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
                     Condição e Melhor Horário por Praia em{' '}
                     {activeDay?.summary.dateFormatted || 'Fortaleza'} (
                     {activeDay?.summary.dayOfWeekFull})
                   </h2>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
-                    Veja onde a maré, o vento, a potência da onda e o swell se
-                    encaixam melhor neste dia (incluindo sessão da manhã e fim
-                    de tarde)
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    Comparativo técnico de maré, vento, energia de onda e
+                    direção de swell por praia (sessão da manhã e fim de tarde)
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4">
+              <div className="grid grid-cols-1 gap-3.5">
                 {spotsOnSelectedDate.map(({spot, summary}) => {
                   const isSelectedSpot = spot.id === selectedSpotId;
                   const isFav = favoriteIds.includes(spot.id);
@@ -1009,25 +967,25 @@ export default function App() {
                   return (
                     <div
                       key={spot.id}
-                      className={`rounded-3xl bg-[#faf7f2] dark:bg-[#22252a] border p-5 transition-all shadow-2xs ${
+                      className={`rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border p-5 transition-colors ${
                         isBestOfTheDay
-                          ? 'border-zinc-900 dark:border-zinc-300 shadow-xs'
+                          ? 'border-zinc-900 dark:border-zinc-400'
                           : isSelectedSpot
-                            ? 'border-zinc-700 dark:border-zinc-400'
-                            : 'border-[#ded6c6] dark:border-zinc-700/80'
+                            ? 'border-zinc-600 dark:border-zinc-500'
+                            : 'border-[#ded6c6] dark:border-zinc-800'
                       }`}
                     >
                       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         {/* Left: Beach Name, Condition Badge, Rule Fit & Diagnosis */}
-                        <div className="space-y-2 flex-1">
+                        <div className="space-y-1.5 flex-1">
                           <div className="flex flex-wrap items-center gap-2.5">
-                            <h3 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-white">
+                            <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
                               {spot.name}
                             </h3>
 
                             {summary && (
                               <span
-                                className={`text-xs font-semibold px-3 py-1 rounded-lg border ${getConditionBadgeStyle(
+                                className={`text-xs font-medium px-2.5 py-0.5 rounded-md border ${getConditionBadgeStyle(
                                   summary.overallCondition
                                 )}`}
                               >
@@ -1038,21 +996,20 @@ export default function App() {
                             )}
 
                             {isBestOfTheDay && (
-                              <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-zinc-900 text-[#faf7f2] dark:bg-zinc-200 dark:text-zinc-950 flex items-center gap-1">
-                                <Sparkles className="w-3.5 h-3.5" />
-                                Melhor Pico do Dia
+                              <span className="text-xs font-mono text-zinc-600 dark:text-zinc-300">
+                                · Melhor Pico do Dia
                               </span>
                             )}
 
                             <button
                               onClick={(e) => handleToggleFavorite(spot.id, e)}
-                              className="ml-auto lg:ml-0 p-1.5 rounded-lg text-zinc-400 hover:text-amber-500 cursor-pointer"
+                              className="ml-auto lg:ml-0 p-1 rounded-md text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
                               title="Favoritar pico"
                             >
                               <Star
                                 className={`w-4 h-4 ${
                                   isFav
-                                    ? 'fill-amber-400 text-amber-400'
+                                    ? 'fill-zinc-900 text-zinc-900 dark:fill-zinc-100 dark:text-zinc-100'
                                     : 'text-zinc-400'
                                 }`}
                               />
@@ -1060,7 +1017,7 @@ export default function App() {
                           </div>
 
                           {/* Exact rule for this spot */}
-                          <div className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                          <div className="text-xs text-zinc-500 dark:text-zinc-400">
                             Onde encaixa melhor: {spot.fitRuleSummary}
                           </div>
 
@@ -1078,22 +1035,19 @@ export default function App() {
                             {summary.sessionWindows.map((win, idx) => (
                               <div
                                 key={`${spot.id}-${win.periodLabel}-${idx}`}
-                                className="rounded-2xl px-4 py-3 border min-w-[185px] flex flex-col justify-between bg-[#f0eae0] dark:bg-[#1a1c20] border-[#dcd3c2] dark:border-zinc-700"
+                                className="rounded-lg px-4 py-2.5 border min-w-[180px] flex flex-col justify-between bg-[#f2ede4] dark:bg-[#1a1c20] border-[#dcd3c2] dark:border-zinc-800"
                               >
-                                <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">
-                                  <span className="flex items-center gap-1">
-                                    <Clock className="w-3.5 h-3.5 text-zinc-600 dark:text-zinc-400" />
-                                    {summary.maxWaveHeight < 0.5
-                                      ? `Sem Onda (${win.periodLabel})`
-                                      : summary.isLowQualityDay
-                                        ? `Janela Fraca (${win.periodLabel})`
-                                        : `Melhor Horário (${win.periodLabel})`}
-                                  </span>
+                                <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                                  {summary.maxWaveHeight < 0.5
+                                    ? `Sem Onda (${win.periodLabel})`
+                                    : summary.isLowQualityDay
+                                      ? `Janela Fraca (${win.periodLabel})`
+                                      : `Melhor Horário (${win.periodLabel})`}
                                 </div>
-                                <div className="text-base font-bold text-zinc-900 dark:text-white font-mono tabular-nums mt-1">
+                                <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-0.5">
                                   {win.timeRangeLabel}
                                 </div>
-                                <div className="text-[11px] text-zinc-600 dark:text-zinc-400 font-mono mt-0.5">
+                                <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono mt-0.5">
                                   Maré{' '}
                                   {win.tideHeight.toFixed(1).replace('.', ',')}m
                                   ({win.tideState})
@@ -1106,34 +1060,34 @@ export default function App() {
 
                       {/* 4 Core Surfer Metrics Strip for this Beach on the Selected Date + Action Button */}
                       {summary && (
-                        <div className="mt-4 pt-3.5 border-t border-[#ded6c6] dark:border-zinc-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="mt-4 pt-3.5 border-t border-[#ded6c6] dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs flex-1">
-                            <div className="bg-[#f0eae0] dark:bg-[#1a1c20] rounded-xl px-3 py-2 border border-[#dcd3c2] dark:border-zinc-800">
-                              <span className="text-zinc-600 dark:text-zinc-400 block text-[11px]">
-                                1. Maré no Melhor Horário
+                            <div className="bg-[#f2ede4] dark:bg-[#1a1c20] rounded-lg px-3 py-2 border border-[#dcd3c2] dark:border-zinc-800">
+                              <span className="text-zinc-500 dark:text-zinc-400 block text-[11px]">
+                                01. Maré no Melhor Horário
                               </span>
-                              <span className="font-mono font-bold text-zinc-900 dark:text-white">
+                              <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
                                 {summary.sessionWindows[0]
                                   ? `${summary.sessionWindows[0].tideHeight.toFixed(1).replace('.', ',')}m (${summary.sessionWindows[0].tideState})`
                                   : summary.tideSummary}
                               </span>
                             </div>
 
-                            <div className="bg-[#f0eae0] dark:bg-[#1a1c20] rounded-xl px-3 py-2 border border-[#dcd3c2] dark:border-zinc-800">
-                              <span className="text-zinc-600 dark:text-zinc-400 block text-[11px]">
-                                2. Vento
+                            <div className="bg-[#f2ede4] dark:bg-[#1a1c20] rounded-lg px-3 py-2 border border-[#dcd3c2] dark:border-zinc-800">
+                              <span className="text-zinc-500 dark:text-zinc-400 block text-[11px]">
+                                02. Vento
                               </span>
-                              <span className="font-mono font-bold text-zinc-900 dark:text-white">
+                              <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
                                 {summary.predominantWindStrength} (
                                 {summary.minWindSpeed} km/h)
                               </span>
                             </div>
 
-                            <div className="bg-[#f0eae0] dark:bg-[#1a1c20] rounded-xl px-3 py-2 border border-[#dcd3c2] dark:border-zinc-800">
-                              <span className="text-zinc-600 dark:text-zinc-400 block text-[11px]">
-                                3. Potência da Onda
+                            <div className="bg-[#f2ede4] dark:bg-[#1a1c20] rounded-lg px-3 py-2 border border-[#dcd3c2] dark:border-zinc-800">
+                              <span className="text-zinc-500 dark:text-zinc-400 block text-[11px]">
+                                03. Potência da Onda
                               </span>
-                              <span className="font-mono font-bold text-zinc-900 dark:text-white">
+                              <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
                                 {summary.predominantWaveEnergyKj} kJ (
                                 {summary.predominantWaveHeight
                                   .toFixed(1)
@@ -1142,12 +1096,12 @@ export default function App() {
                               </span>
                             </div>
 
-                            <div className="bg-[#f0eae0] dark:bg-[#1a1c20] rounded-xl px-3 py-2 border border-[#dcd3c2] dark:border-zinc-800">
-                              <span className="text-zinc-600 dark:text-zinc-400 block text-[11px]">
-                                4. Direção do Swell
+                            <div className="bg-[#f2ede4] dark:bg-[#1a1c20] rounded-lg px-3 py-2 border border-[#dcd3c2] dark:border-zinc-800">
+                              <span className="text-zinc-500 dark:text-zinc-400 block text-[11px]">
+                                04. Direção do Swell
                               </span>
-                              <span className="font-mono font-bold text-zinc-900 dark:text-white">
-                                {summary.predominantSwellDirection} •{' '}
+                              <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
+                                {summary.predominantSwellDirection} ·{' '}
                                 {summary.predominantPeriod}s
                               </span>
                             </div>
@@ -1164,10 +1118,10 @@ export default function App() {
                                 });
                               }
                             }}
-                            className={`min-h-[42px] px-4 py-2 rounded-xl font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
+                            className={`min-h-[40px] px-4 py-2 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
                               isSelectedSpot
                                 ? 'bg-zinc-900 text-[#faf7f2] dark:bg-zinc-200 dark:text-zinc-950'
-                                : 'bg-[#e6dfd1] hover:bg-[#dcd3c2] text-zinc-900 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-100 border border-[#d5cbb8] dark:border-zinc-700'
+                                : 'bg-[#e8e1d3] hover:bg-[#dcd3c2] text-zinc-900 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-100 border border-[#d5cbb8] dark:border-zinc-700'
                             }`}
                           >
                             <span>
@@ -1207,16 +1161,14 @@ export default function App() {
         {/* TAB 2: PRAIAS */}
         {activeTab === 'praias' && (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">
-                  Regras de Maré, Vento e Swell por Praia — Fortaleza/CE
-                </h1>
-                <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
-                  Entenda como cada pico de Fortaleza funciona melhor na maré
-                  cheia, seca, enchendo ou secando
-                </p>
-              </div>
+            <div>
+              <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
+                Parâmetros de Maré, Vento e Swell por Praia — Fortaleza/CE
+              </h1>
+              <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
+                Comportamento batimétrico e condições ideais de cada pico na
+                maré cheia, seca, enchendo ou secando
+              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -1231,32 +1183,32 @@ export default function App() {
                 return (
                   <div
                     key={spot.id}
-                    className="rounded-3xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-700/80 overflow-hidden flex flex-col justify-between shadow-2xs"
+                    className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 overflow-hidden flex flex-col justify-between"
                   >
                     <div>
-                      <div className="relative h-48">
+                      <div className="relative h-44">
                         <img
                           src={spot.imageUrl}
                           alt={spot.name}
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
 
-                        <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between">
-                          <span className="px-3 py-1 rounded-lg bg-zinc-950/80 backdrop-blur-md text-xs font-mono text-zinc-200 border border-zinc-700">
+                        <div className="absolute top-3 left-3.5 right-3.5 flex items-center justify-between">
+                          <span className="px-2.5 py-1 rounded-md bg-zinc-950/80 text-xs font-mono text-zinc-200 border border-zinc-700">
                             {spot.neighborhood} · Fortaleza/CE
                           </span>
 
                           <button
                             onClick={(e) => handleToggleFavorite(spot.id, e)}
-                            className="min-h-[40px] min-w-[40px] rounded-xl bg-zinc-950/80 backdrop-blur-md border border-zinc-700 flex items-center justify-center text-white cursor-pointer"
+                            className="min-h-[36px] min-w-[36px] rounded-lg bg-zinc-950/80 border border-zinc-700 flex items-center justify-center text-white cursor-pointer"
                             aria-label="Favoritar praia"
                           >
                             <Star
                               className={`w-4 h-4 ${
                                 isFav
-                                  ? 'fill-amber-400 text-amber-400'
+                                  ? 'fill-zinc-100 text-zinc-100'
                                   : 'text-zinc-400'
                               }`}
                             />
@@ -1264,14 +1216,12 @@ export default function App() {
                         </div>
 
                         <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between">
-                          <div>
-                            <h2 className="text-xl font-bold text-white">
-                              {spot.name}
-                            </h2>
-                          </div>
+                          <h2 className="text-xl font-semibold text-white">
+                            {spot.name}
+                          </h2>
 
                           {selectedDaySummary && (
-                            <span className="text-xs font-semibold px-3 py-1 rounded-lg border bg-zinc-950/90 text-white border-zinc-700">
+                            <span className="text-xs font-medium px-2.5 py-1 rounded-md border bg-zinc-950/85 text-zinc-100 border-zinc-700">
                               {selectedDaySummary.dateFormatted}:{' '}
                               {selectedDaySummary.overallCondition}
                             </span>
@@ -1280,8 +1230,10 @@ export default function App() {
                       </div>
 
                       <div className="p-5 space-y-4">
-                        <div className="rounded-2xl bg-[#f0eae0] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-700 p-3.5 text-xs text-zinc-800 dark:text-zinc-200">
-                          <strong>Regra Principal do Pico:</strong>{' '}
+                        <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5 text-xs text-zinc-700 dark:text-zinc-300">
+                          <strong className="text-zinc-900 dark:text-zinc-100">
+                            Regra Principal do Pico:
+                          </strong>{' '}
                           {spot.fitRuleSummary}
                         </div>
 
@@ -1289,36 +1241,36 @@ export default function App() {
                           {spot.description}
                         </p>
 
-                        <div className="grid grid-cols-2 gap-3 text-xs bg-[#f0eae0] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 rounded-2xl p-3.5">
+                        <div className="grid grid-cols-2 gap-3 text-xs bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 rounded-lg p-3.5">
                           <div>
-                            <span className="text-zinc-600 dark:text-zinc-400 block">
+                            <span className="text-zinc-500 dark:text-zinc-400 block">
                               Maré Ideal
                             </span>
-                            <span className="font-semibold text-zinc-900 dark:text-white">
+                            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
                               {spot.idealTide}
                             </span>
                           </div>
                           <div>
-                            <span className="text-zinc-600 dark:text-zinc-400 block">
+                            <span className="text-zinc-500 dark:text-zinc-400 block">
                               Regra de Vento
                             </span>
-                            <span className="font-semibold text-zinc-900 dark:text-white">
+                            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
                               {spot.idealWindRule}
                             </span>
                           </div>
                           <div>
-                            <span className="text-zinc-600 dark:text-zinc-400 block">
+                            <span className="text-zinc-500 dark:text-zinc-400 block">
                               Direção Ideal do Swell
                             </span>
-                            <span className="font-mono font-semibold text-zinc-900 dark:text-white">
+                            <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100">
                               {spot.idealSwellDirections.join(' · ')}
                             </span>
                           </div>
                           <div>
-                            <span className="text-zinc-600 dark:text-zinc-400 block">
+                            <span className="text-zinc-500 dark:text-zinc-400 block">
                               Tipo de Fundo
                             </span>
-                            <span className="font-semibold text-zinc-800 dark:text-zinc-200">
+                            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
                               {spot.bottomType}
                             </span>
                           </div>
@@ -1335,27 +1287,27 @@ export default function App() {
                           </ul>
                         </div>
 
-                        <div className="flex items-start gap-2 text-xs text-zinc-800 dark:text-zinc-300 bg-[#f0eae0] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-700 rounded-xl p-3">
-                          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-400" />
-                          <span>
-                            <strong>Atenção:</strong> {spot.hazards.join(' • ')}
-                          </span>
+                        <div className="text-xs text-zinc-600 dark:text-zinc-400 bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 rounded-lg p-3">
+                          <strong className="text-zinc-900 dark:text-zinc-200">
+                            Atenção:
+                          </strong>{' '}
+                          {spot.hazards.join(' · ')}
                         </div>
                       </div>
                     </div>
 
                     <div className="px-5 pb-5 pt-2 flex items-center justify-between gap-3">
                       {selectedDaySummary && (
-                        <div className="text-xs text-zinc-600 dark:text-zinc-400">
+                        <div className="text-xs text-zinc-500 dark:text-zinc-400">
                           Melhor janela ({selectedDaySummary.dateFormatted}):{' '}
-                          <strong className="text-zinc-900 dark:text-white font-mono">
+                          <strong className="text-zinc-900 dark:text-zinc-100 font-mono">
                             {selectedDaySummary.bestTimeWindow}
                           </strong>
                         </div>
                       )}
                       <button
                         onClick={() => handleSelectSpot(spot.id, true, true)}
-                        className="min-h-[44px] px-4 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-[#faf7f2] dark:bg-zinc-200 dark:hover:bg-white dark:text-zinc-950 font-semibold text-xs flex items-center gap-2 transition-colors cursor-pointer ml-auto"
+                        className="min-h-[40px] px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-[#faf7f2] dark:bg-zinc-200 dark:hover:bg-white dark:text-zinc-950 font-medium text-xs flex items-center gap-2 transition-colors cursor-pointer ml-auto"
                       >
                         <span>Ver Previsão Horária</span>
                         <ArrowRight className="w-4 h-4" />
@@ -1373,11 +1325,11 @@ export default function App() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <div className="text-xs text-zinc-600 dark:text-zinc-400 font-mono">
+                <div className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
                   {currentSpot.neighborhood} · Fortaleza/CE ·{' '}
                   {currentSpot.fitRuleSummary}
                 </div>
-                <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">
+                <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
                   Previsão Detalhada — {currentSpot.name}
                 </h1>
               </div>
@@ -1389,10 +1341,10 @@ export default function App() {
                     <button
                       key={spot.id}
                       onClick={() => handleSelectSpot(spot.id, false, true)}
-                      className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
                         spot.id === currentSpot.id
-                          ? 'bg-zinc-900 text-[#faf7f2] border-zinc-900 dark:bg-zinc-200 dark:text-zinc-950 dark:border-zinc-200'
-                          : 'bg-[#faf7f2] dark:bg-[#22252a] border-[#dcd3c2] dark:border-zinc-700 text-zinc-800 dark:text-zinc-200'
+                          ? 'bg-zinc-900 text-[#faf7f2] border-zinc-900 dark:bg-zinc-200 dark:text-zinc-950 dark:border-zinc-200 font-semibold'
+                          : 'bg-[#faf7f2] dark:bg-[#22252a] border-[#dcd3c2] dark:border-zinc-700 text-zinc-700 dark:text-zinc-300'
                       }`}
                     >
                       {spot.shortName}
@@ -1400,23 +1352,23 @@ export default function App() {
                   ))}
                 </div>
 
-                <div className="flex items-center p-1 rounded-xl bg-[#ebe4d8] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-700">
+                <div className="flex items-center p-1 rounded-lg bg-[#ebe4d8] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800">
                   <button
                     onClick={() => setShowAllDaysStacked(false)}
-                    className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[32px] px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                       !showAllDaysStacked
-                        ? 'bg-zinc-900 text-[#faf7f2] dark:bg-zinc-200 dark:text-zinc-950'
-                        : 'text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
+                        ? 'bg-zinc-900 text-[#faf7f2] dark:bg-zinc-200 dark:text-zinc-950 font-semibold'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
                     }`}
                   >
                     Dia Selecionado
                   </button>
                   <button
                     onClick={() => setShowAllDaysStacked(true)}
-                    className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[32px] px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                       showAllDaysStacked
-                        ? 'bg-zinc-900 text-[#faf7f2] dark:bg-zinc-200 dark:text-zinc-950'
-                        : 'text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white'
+                        ? 'bg-zinc-900 text-[#faf7f2] dark:bg-zinc-200 dark:text-zinc-950 font-semibold'
+                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white'
                     }`}
                   >
                     Todos os {referenceDays.length || 30} Dias
@@ -1427,11 +1379,11 @@ export default function App() {
 
             {/* Render either Selected Day or All Days Stacked */}
             {isLoading && !spotForecast ? (
-              <div className="rounded-3xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-700 p-12 text-center text-sm text-zinc-700 dark:text-zinc-300">
+              <div className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-12 text-center text-sm text-zinc-600 dark:text-zinc-400">
                 Consultando modelos marítimos para {currentSpot.name}...
               </div>
             ) : showAllDaysStacked ? (
-              <div className="space-y-8">
+              <div className="space-y-6">
                 {(spotForecast?.days || referenceDays).map((day, idx) => (
                   <DayForecastSection
                     key={day.dateKey}
@@ -1474,10 +1426,10 @@ export default function App() {
         {activeTab === 'favoritos' && (
           <div className="space-y-5">
             <div>
-              <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">
+              <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
                 Picos Favoritos em Fortaleza
               </h1>
-              <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
+              <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
                 Resumo das suas praias favoritas para a data selecionada acima (
                 {activeDay?.summary.dayOfWeekFull} ·{' '}
                 {activeDay?.summary.dateFormatted})
@@ -1485,13 +1437,12 @@ export default function App() {
             </div>
 
             {favoriteIds.length === 0 ? (
-              <div className="rounded-3xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-700 p-8 text-center space-y-4">
-                <Star className="w-8 h-8 text-amber-500 mx-auto" />
+              <div className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-8 text-center space-y-4">
                 <div className="space-y-1">
-                  <h3 className="text-base font-bold text-zinc-900 dark:text-white">
+                  <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
                     Nenhuma praia selecionada nos favoritos
                   </h3>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-400 max-w-md mx-auto">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-md mx-auto">
                     Marque a estrela em qualquer uma das praias de Fortaleza
                     (Leste-Oeste, Iracema, Crush/Portão, Barra do Ceará ou Praia
                     do Futuro) para acompanhar rapidamente.
@@ -1499,7 +1450,7 @@ export default function App() {
                 </div>
                 <button
                   onClick={() => setActiveTab('inicio')}
-                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-zinc-900 text-[#faf7f2] dark:bg-zinc-200 dark:text-zinc-950 font-semibold text-xs cursor-pointer"
+                  className="min-h-[40px] px-5 py-2 rounded-lg bg-zinc-900 text-[#faf7f2] dark:bg-zinc-200 dark:text-zinc-950 font-medium text-xs cursor-pointer"
                 >
                   Ver Resumo das Praias
                 </button>
@@ -1518,38 +1469,38 @@ export default function App() {
                     return (
                       <div
                         key={spot.id}
-                        className="rounded-3xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-700/80 p-5 flex flex-col justify-between gap-4 shadow-2xs"
+                        className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-5 flex flex-col justify-between gap-4"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div>
-                            <div className="text-xs text-zinc-600 dark:text-zinc-400 font-mono">
+                            <div className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
                               {spot.neighborhood} · Fortaleza/CE
                             </div>
-                            <h2 className="text-xl font-bold text-zinc-900 dark:text-white mt-0.5">
+                            <h2 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100 mt-0.5">
                               {spot.name}
                             </h2>
-                            <div className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
+                            <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                               {spot.fitRuleSummary}
                             </div>
                           </div>
 
                           <button
                             onClick={(e) => handleToggleFavorite(spot.id, e)}
-                            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#f0eae0] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-700 text-xs text-zinc-800 dark:text-zinc-200 font-medium flex items-center gap-1.5 cursor-pointer"
+                            className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 text-xs text-zinc-800 dark:text-zinc-200 font-medium flex items-center gap-1.5 cursor-pointer"
                           >
-                            <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                            <Star className="w-3.5 h-3.5 fill-zinc-900 text-zinc-900 dark:fill-zinc-100 dark:text-zinc-100" />
                             <span>Favorito</span>
                           </button>
                         </div>
 
                         {daySum && (
-                          <div className="rounded-2xl bg-[#f0eae0] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-4 space-y-3">
+                          <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-4 space-y-3">
                             <div className="flex items-center justify-between">
-                              <span className="text-xs text-zinc-700 dark:text-zinc-300 font-semibold">
+                              <span className="text-xs text-zinc-600 dark:text-zinc-300 font-medium">
                                 {daySum.dayOfWeekFull} ({daySum.dateFormatted})
                               </span>
                               <span
-                                className={`text-xs font-semibold px-2.5 py-0.5 rounded-lg border ${getConditionBadgeStyle(
+                                className={`text-xs font-medium px-2.5 py-0.5 rounded-md border ${getConditionBadgeStyle(
                                   daySum.overallCondition
                                 )}`}
                               >
@@ -1559,28 +1510,28 @@ export default function App() {
 
                             <div className="grid grid-cols-2 gap-2 text-xs font-mono">
                               <div>
-                                <span className="text-zinc-600 dark:text-zinc-400 font-sans block">
+                                <span className="text-zinc-500 dark:text-zinc-400 font-sans block">
                                   Melhores Horários
                                 </span>
-                                <span className="text-sm font-bold text-zinc-900 dark:text-white">
+                                <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                                   {daySum.sessionWindows
                                     .map((w) => w.timeRangeLabel)
                                     .join(' e ')}
                                 </span>
                               </div>
                               <div>
-                                <span className="text-zinc-600 dark:text-zinc-400 font-sans block">
+                                <span className="text-zinc-500 dark:text-zinc-400 font-sans block">
                                   Potência & Swell
                                 </span>
-                                <span className="text-sm font-bold text-zinc-900 dark:text-white">
-                                  {daySum.predominantWaveEnergyKj} kJ •{' '}
+                                <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                                  {daySum.predominantWaveEnergyKj} kJ ·{' '}
                                   {daySum.predominantSwellDirection} (
                                   {daySum.predominantPeriod}s)
                                 </span>
                               </div>
                             </div>
 
-                            <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                            <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
                               {daySum.spotFitDiagnosis}
                             </p>
                           </div>
@@ -1588,7 +1539,7 @@ export default function App() {
 
                         <button
                           onClick={() => handleSelectSpot(spot.id, true, true)}
-                          className="w-full min-h-[44px] rounded-xl bg-zinc-900 hover:bg-zinc-800 text-[#faf7f2] dark:bg-zinc-200 dark:hover:bg-white dark:text-zinc-950 font-semibold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                          className="w-full min-h-[40px] rounded-lg bg-zinc-900 hover:bg-zinc-800 text-[#faf7f2] dark:bg-zinc-200 dark:hover:bg-white dark:text-zinc-950 font-medium text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
                         >
                           <span>Abrir Previsão Horária de {spot.name}</span>
                           <ArrowRight className="w-4 h-4" />
@@ -1604,7 +1555,7 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 border-t border-[#ded6c6] dark:border-zinc-800 text-xs text-zinc-600 dark:text-zinc-400 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <footer className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 border-t border-[#ded6c6] dark:border-zinc-800 text-xs text-zinc-500 dark:text-zinc-400 flex flex-col sm:flex-row items-center justify-between gap-3">
         <div>
           FortalSurf Web + PWA · Previsão de 30 Dias para Fortaleza/CE
           (Leste-Oeste, Iracema, Crush/Portão, Barra do Ceará e Praia do Futuro)
@@ -1640,7 +1591,7 @@ export default function App() {
                 setActiveTab(id);
                 window.scrollTo({top: 0, behavior: 'smooth'});
               }}
-              className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
+              className={`min-h-[48px] flex flex-col items-center justify-center rounded-lg transition-colors cursor-pointer ${
                 isActive
                   ? 'text-zinc-950 dark:text-white font-semibold'
                   : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'

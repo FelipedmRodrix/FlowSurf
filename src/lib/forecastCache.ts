@@ -1,4 +1,4 @@
-import {
+import type {
   CachedForecastEnvelope,
   SpotForecastResponse,
 } from '../types/surf.ts';

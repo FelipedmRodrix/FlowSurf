@@ -1,5 +1,5 @@
 import {FORTALEZA_SPOTS, getFortalezaSpotById} from '../data/fortalezaSpots.ts';
-import {
+import type {
   DailySummary,
   DayForecast,
   FortalezaSpot,

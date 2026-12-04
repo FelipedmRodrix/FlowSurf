@@ -6,7 +6,7 @@ import {fileURLToPath} from 'url';
 import {createServer as createViteServer} from 'vite';
 import zlib from 'zlib';
 import {FORTALEZA_SPOTS, getFortalezaSpotById} from './src/data/fortalezaSpots.ts';
-import {
+import type {
   DailySummary,
   DayForecast,
   FortalezaSpot,

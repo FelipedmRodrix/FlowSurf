@@ -1,4 +1,4 @@
-import {FortalezaSpot} from '../types/surf.ts';
+import type {FortalezaSpot} from '../types/surf.ts';
 
 export const FORTALEZA_SPOTS: FortalezaSpot[] = [
   {

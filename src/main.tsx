@@ -74,18 +74,18 @@ class RootErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#041d29] text-white flex flex-col items-center justify-center p-6 text-center">
+        <div className="min-h-screen bg-[#18191c] text-white flex flex-col items-center justify-center p-6 text-center">
           <h1 className="text-xl font-bold mb-2">
             FortalSurf — Atualizando dados da página
           </h1>
-          <p className="text-sm text-sky-200 mb-4 max-w-md">
+          <p className="text-sm text-zinc-300 mb-4 max-w-md">
             Limpamos o cache antigo do navegador para carregar a nova versão da
             previsão de 30 dias.
           </p>
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="px-5 py-2.5 rounded-xl bg-teal-500 text-slate-950 font-bold text-sm hover:bg-teal-400 cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-zinc-200 text-zinc-950 font-bold text-sm hover:bg-white cursor-pointer"
           >
             Recarregar FortalSurf
           </button>

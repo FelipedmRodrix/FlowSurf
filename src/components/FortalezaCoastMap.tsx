@@ -24,8 +24,8 @@ export const FortalezaCoastMap: React.FC<FortalezaCoastMapProps> = ({
     'barra-do-ceara': {x: 68, y: 198, labelOffsetY: -44},
     'leste-oeste': {x: 195, y: 207, labelOffsetY: 38},
     iracema: {x: 345, y: 215, labelOffsetY: -46},
-    crush: {x: 455, y: 222, labelOffsetY: 38},
-    futuro: {x: 725, y: 295, labelOffsetY: -46},
+    portao: {x: 652, y: 220, labelOffsetY: -46},
+    futuro: {x: 735, y: 298, labelOffsetY: 42},
   };
 
   const selectedForecast =
@@ -143,17 +143,17 @@ export const FortalezaCoastMap: React.FC<FortalezaCoastMapProps> = ({
               strokeLinecap="round"
             />
             <line
-              x1="448"
-              y1="223"
-              x2="458"
-              y2="193"
+              x1="624"
+              y1="194"
+              x2="646"
+              y2="174"
               stroke="#a1a1aa"
               strokeWidth="3.5"
               strokeLinecap="round"
             />
             <text
-              x="585"
-              y="175"
+              x="535"
+              y="182"
               textAnchor="middle"
               className="fill-zinc-400 text-[10px] font-mono"
             >

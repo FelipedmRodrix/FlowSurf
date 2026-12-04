@@ -203,6 +203,40 @@ function computeSpotNearshoreWave(params: {
       return H * dirFactor * shoaling * spot.exposureFactor;
     }
 
+    if (spot.id === 'portao') {
+      if (isWindWave) {
+        return H * (normDir >= 65 ? 0.22 : 0.48);
+      }
+      let dirFactor = 0.22;
+      if (normDir >= -25 && normDir <= 45) {
+        dirFactor = 0.94;
+      } else if (normDir > 45 && normDir <= 62) {
+        dirFactor = T >= 9.5 ? 0.84 : T >= 7.5 ? 0.68 : 0.45;
+      } else if (normDir > 62 && normDir <= 82) {
+        dirFactor = T >= 10.5 ? 0.58 : T >= 8.5 ? 0.42 : 0.24;
+      } else {
+        dirFactor = 0.16;
+      }
+
+      const shoaling =
+        T >= 12.5
+          ? 1.06
+          : T >= 10.0
+            ? 0.98
+            : T >= 8.0
+              ? 0.84
+              : T >= 6.5
+                ? 0.64
+                : 0.46;
+
+      let bathymetryTideFactor = 1.0;
+      if (tideHeight <= 1.4) bathymetryTideFactor = 1.04;
+      else if (tideHeight <= 1.75) bathymetryTideFactor = 0.84;
+      else bathymetryTideFactor = 0.66;
+
+      return H * dirFactor * shoaling * bathymetryTideFactor;
+    }
+
     if (isWindWave) {
       if (normDir >= 50) {
         const leak =
@@ -219,16 +253,13 @@ function computeSpotNearshoreWave(params: {
     let dirFactor = 0.04;
     if (normDir >= -35 && normDir <= 40) {
       dirFactor =
-        spot.id === 'crush'
-          ? 0.84
-          : spot.id === 'iracema'
-            ? 0.9
-            : spot.id === 'leste-oeste'
-              ? 0.92
-              : 0.9;
+        spot.id === 'iracema'
+          ? 0.9
+          : spot.id === 'leste-oeste'
+            ? 0.92
+            : 0.9;
     } else if (normDir > 40 && normDir <= 54) {
       dirFactor = T >= 10 ? 0.68 : T >= 8.2 ? 0.46 : 0.22;
-      if (spot.id === 'crush') dirFactor *= 0.84;
       if (spot.id === 'barra-do-ceara') dirFactor *= 1.06;
     } else if (normDir > 54 && normDir <= 75) {
       dirFactor = T >= 11.5 ? 0.28 : T >= 9.5 ? 0.16 : 0.07;
@@ -284,8 +315,11 @@ function computeSpotNearshoreWave(params: {
   );
 
   const normS1 = s1Dir > 180 ? s1Dir - 360 : s1Dir;
+  const shadowCutoffDeg = spot.id === 'portao' ? 75 : 55;
   const isShadowedByMucuripe =
-    spot.id !== 'futuro' && normS1 > 55 && h1Near < s1Height * 0.35;
+    spot.id !== 'futuro' &&
+    normS1 > shadowCutoffDeg &&
+    h1Near < s1Height * 0.35;
 
   return {
     breakingWaveHeight,

@@ -1444,7 +1444,7 @@ export default function App() {
                   </h3>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-md mx-auto">
                     Marque a estrela em qualquer uma das praias de Fortaleza
-                    (Leste-Oeste, Iracema, Crush/Portão, Barra do Ceará ou Praia
+                    (Leste-Oeste, Iracema, Portão, Barra do Ceará ou Praia
                     do Futuro) para acompanhar rapidamente.
                   </p>
                 </div>
@@ -1558,7 +1558,7 @@ export default function App() {
       <footer className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 border-t border-[#ded6c6] dark:border-zinc-800 text-xs text-zinc-500 dark:text-zinc-400 flex flex-col sm:flex-row items-center justify-between gap-3">
         <div>
           FortalSurf Web + PWA · Previsão de 30 Dias para Fortaleza/CE
-          (Leste-Oeste, Iracema, Crush/Portão, Barra do Ceará e Praia do Futuro)
+          (Leste-Oeste, Iracema, Portão, Barra do Ceará e Praia do Futuro)
         </div>
         <div className="font-mono">
           Atualização Automática ao Recarregar · Modo Offline Ativo

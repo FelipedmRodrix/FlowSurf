@@ -7,8 +7,8 @@ import {
   fetchClientDirectSpotForecast,
 } from './clientForecastEngine.ts';
 
-const STORAGE_PREFIX = 'fortalsurf_forecast_v6_';
-const OVERVIEW_STORAGE_KEY = 'fortalsurf_overview_v6';
+const STORAGE_PREFIX = 'fortalsurf_forecast_v7_';
+const OVERVIEW_STORAGE_KEY = 'fortalsurf_overview_v7';
 const FAVORITES_KEY = 'fortalsurf_favorites_v2';
 const LAST_SPOT_KEY = 'fortalsurf_selected_spot_v2';
 
@@ -296,7 +296,10 @@ export function getFavoriteSpotIds(): string[] {
     const raw = localStorage.getItem(FAVORITES_KEY);
     if (!raw) return ['futuro', 'iracema']; // Helpful initial defaults in Fortaleza
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : ['futuro'];
+    if (!Array.isArray(parsed)) return ['futuro'];
+    return Array.from(
+      new Set(parsed.map((id: string) => (id === 'crush' ? 'portao' : id)))
+    );
   } catch {
     return ['futuro'];
   }
@@ -317,7 +320,8 @@ export function toggleFavoriteSpotId(spotId: string): string[] {
 
 export function getLastSelectedSpotId(): string {
   try {
-    return localStorage.getItem(LAST_SPOT_KEY) || 'futuro';
+    const saved = localStorage.getItem(LAST_SPOT_KEY) || 'futuro';
+    return saved === 'crush' ? 'portao' : saved;
   } catch {
     return 'futuro';
   }

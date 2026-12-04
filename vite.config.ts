@@ -7,6 +7,7 @@ import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
@@ -21,34 +22,34 @@ export default defineConfig(() => {
         ],
         manifestFilename: 'manifest.json',
         manifest: {
-          id: '/',
+          id: './',
           name: 'FortalSurf — Previsão de Surf Fortaleza',
           short_name: 'FortalSurf',
           description:
             'Previsão de surf e oceanografia exclusiva para as praias de Fortaleza/CE com resumo diário inteligente e modo offline.',
-          theme_color: '#141517',
-          background_color: '#141517',
+          theme_color: '#061a2e',
+          background_color: '#061a2e',
           display: 'standalone',
           orientation: 'portrait-primary',
-          start_url: '/',
-          scope: '/',
+          start_url: './',
+          scope: './',
           lang: 'pt-BR',
           categories: ['weather', 'sports', 'navigation'],
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: 'pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: 'pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: 'pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',

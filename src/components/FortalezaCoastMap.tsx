@@ -36,7 +36,7 @@ export const FortalezaCoastMap: React.FC<FortalezaCoastMapProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl bg-[#faf7f2] dark:bg-[#202226] border border-[#dcd3c2] dark:border-zinc-800 p-5">
+      <div className="rounded-2xl bg-white/95 dark:bg-[#072736]/95 border border-sky-200/90 dark:border-cyan-800/70 p-5 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div>
             <h2 className="text-lg font-bold text-zinc-900 dark:text-white">
@@ -338,7 +338,7 @@ export const FortalezaCoastMap: React.FC<FortalezaCoastMapProps> = ({
       </div>
 
       {/* Selected Spot Technical Geolocation & Orientation Panel */}
-      <div className="rounded-2xl bg-[#faf7f2] dark:bg-[#202226] border border-[#dcd3c2] dark:border-zinc-800 p-5">
+      <div className="rounded-2xl bg-white/95 dark:bg-[#072736]/95 border border-sky-200/90 dark:border-cyan-800/70 p-5 shadow-2xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-xs text-teal-800 dark:text-teal-400 font-mono">
@@ -348,24 +348,24 @@ export const FortalezaCoastMap: React.FC<FortalezaCoastMapProps> = ({
                 {activeSpot.lat.toFixed(4)}° S, {activeSpot.lon.toFixed(4)}° W
               </span>
             </div>
-            <h3 className="text-xl font-bold text-zinc-900 dark:text-white">
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white">
               {activeSpot.name}
             </h3>
-            <p className="text-sm text-zinc-700 dark:text-zinc-300 max-w-2xl">
+            <p className="text-sm text-slate-700 dark:text-sky-100/90 max-w-2xl">
               {activeSpot.description}
             </p>
           </div>
 
           <button
             onClick={() => onOpenFullForecast(activeSpot.id)}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-[#faf7f2] dark:bg-teal-500 dark:hover:bg-teal-400 dark:text-zinc-950 font-semibold text-sm flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <span>Ver Previsão por Dia e Horário</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="mt-5 pt-4 border-t border-[#dcd3c2] dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+        <div className="mt-5 pt-4 border-t border-sky-100 dark:border-cyan-800/70 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
           <div className="space-y-1">
             <span className="text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5">
               <Compass className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />

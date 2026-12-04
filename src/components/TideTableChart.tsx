@@ -370,49 +370,49 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
   return (
     <section
       aria-label={`Tábua da Maré interativa para ${day.summary.dayOfWeekFull}`}
-      className="rounded-3xl bg-[#faf7f2] dark:bg-[#202226] border border-[#dcd3c2] dark:border-zinc-800 p-5 sm:p-6 space-y-4 shadow-xs"
+      className="rounded-3xl bg-white/95 dark:bg-[#072736]/95 border border-sky-200/90 dark:border-cyan-800/70 p-5 sm:p-6 space-y-4 shadow-xs"
     >
       {/* Top Header + Live Clicked Point Readout */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-mono uppercase tracking-wider text-teal-800 dark:text-teal-400 font-semibold flex items-center gap-1.5">
+            <span className="text-xs font-mono uppercase tracking-wider text-emerald-700 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
               <Compass className="w-3.5 h-3.5" />
               Tábua da Maré · Porto do Mucuripe (Fortaleza/CE)
             </span>
-            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-[#ebe4d5] dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-[#dcd3c2] dark:border-zinc-700">
+            <span className="text-xs font-semibold px-2.5 py-0.5 rounded-lg bg-amber-100/80 dark:bg-[#051d29] text-amber-950 dark:text-amber-300 border border-amber-300/70 dark:border-cyan-800">
               {day.summary.dayOfWeekFull} ({day.summary.dateFormatted})
             </span>
           </div>
-          <h2 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-white">
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
             Gráfico Interativo da Maré (Cheia, Seca, Enchendo e Secando)
           </h2>
-          <p className="text-xs text-zinc-600 dark:text-zinc-400">
+          <p className="text-xs text-slate-600 dark:text-sky-200/85">
             Clique ou arraste o dedo em qualquer ponto do gráfico para ver o
             horário exato, a altura e o estado da maré
           </p>
         </div>
 
         {/* Highlighted Live Readout Box for the Clicked Time */}
-        <div className="rounded-2xl bg-[#f1eadc] dark:bg-[#17191c] border border-[#dcd3c2] dark:border-zinc-700/80 px-4 py-3 flex flex-wrap items-center gap-3 sm:gap-4 shrink-0">
+        <div className="rounded-2xl bg-sky-50/90 dark:bg-[#051d29] border border-sky-200/90 dark:border-cyan-800/75 px-4 py-3 flex flex-wrap items-center gap-3 sm:gap-4 shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shadow-2xs shrink-0">
               <Clock className="w-4 h-4" />
             </div>
             <div>
-              <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">
+              <div className="text-[11px] text-sky-800 dark:text-sky-300 font-medium">
                 Horário Selecionado
               </div>
-              <div className="text-base font-bold font-mono text-zinc-900 dark:text-white tabular-nums">
+              <div className="text-base font-bold font-mono text-slate-900 dark:text-white tabular-nums">
                 {inspectedPoint.timeFormatted}
               </div>
             </div>
           </div>
 
-          <div className="h-8 w-px bg-[#dcd3c2] dark:bg-zinc-800 hidden sm:block" />
+          <div className="h-8 w-px bg-sky-200 dark:bg-cyan-800 hidden sm:block" />
 
           <div>
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">
+            <div className="text-[11px] text-sky-800 dark:text-sky-300 font-medium">
               Altura da Maré
             </div>
             <div className="text-base font-bold font-mono text-sky-700 dark:text-cyan-300 tabular-nums">
@@ -420,10 +420,10 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
             </div>
           </div>
 
-          <div className="h-8 w-px bg-[#dcd3c2] dark:bg-zinc-800 hidden sm:block" />
+          <div className="h-8 w-px bg-sky-200 dark:bg-cyan-800 hidden sm:block" />
 
           <div>
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">
+            <div className="text-[11px] text-sky-800 dark:text-sky-300 font-medium">
               Estado da Maré
             </div>
             <div className="mt-0.5">

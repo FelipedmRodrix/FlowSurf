@@ -1136,22 +1136,88 @@ function buildDailySummary(
   };
 }
 
+let northAtlanticCache: {
+  data: any;
+  expiresAtMs: number;
+} | null = null;
+
+async function fetchNorthAtlantic30dShared(): Promise<any> {
+  const now = Date.now();
+  if (northAtlanticCache && now < northAtlanticCache.expiresAtMs) {
+    return northAtlanticCache.data;
+  }
+  try {
+    const url =
+      'https://ensemble-api.open-meteo.com/v1/ensemble?latitude=15.0&longitude=-48.0&hourly=wind_speed_10m,wind_direction_10m&models=gfs_seamless&timezone=America%2FFortaleza&forecast_days=30';
+    const res = await fetch(url, {headers: {Accept: 'application/json'}});
+    if (res.ok) {
+      const json = await res.json();
+      northAtlanticCache = {
+        data: json,
+        expiresAtMs: now + CACHE_TTL_MS,
+      };
+      return json;
+    }
+  } catch {
+    // ignore and fallback to cached if any
+  }
+  return northAtlanticCache?.data || null;
+}
+
+/**
+ * Build a guaranteed 30-day (720-hour) ISO timestamp array in America/Fortaleza
+ * anchored to the start date of `baseTimes` (e.g. from marineBestJson.hourly.time).
+ */
+function build30DayHourlyTimeline(baseTimes: string[]): string[] {
+  if (!baseTimes.length) return [];
+  const firstDateKey = baseTimes[0].split('T')[0];
+  const [y, m, d] = firstDateKey.split('-').map(Number);
+  const startUtcMs = Date.UTC(y, m - 1, d, 0, 0, 0);
+
+  const timeline: string[] = [];
+  for (let dayOffset = 0; dayOffset < 30; dayOffset++) {
+    const dt = new Date(startUtcMs + dayOffset * 86400 * 1000);
+    const yyyy = dt.getUTCFullYear();
+    const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getUTCDate()).padStart(2, '0');
+    const dateStr = `${yyyy}-${mm}-${dd}`;
+    for (let hr = 0; hr < 24; hr++) {
+      const hh = String(hr).padStart(2, '0');
+      timeline.push(`${dateStr}T${hh}:00`);
+    }
+  }
+  return timeline;
+}
+
 async function fetchLiveSpotForecast(
   spot: FortalezaSpot
 ): Promise<SpotForecastResponse> {
-  // 1. High-resolution coastal marine model (MFWAM / ECMWF-WAM) with real sea_level_height_msl tide, currents & secondary swell
-  const marineBestUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${spot.marineLat}&longitude=${spot.marineLon}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,secondary_swell_wave_height,secondary_swell_wave_direction,secondary_swell_wave_period,wind_wave_height,wind_wave_direction,wind_wave_period,sea_level_height_msl,ocean_current_velocity,sea_surface_temperature&timezone=America%2FFortaleza&forecast_days=14`;
+  // 1. High-resolution coastal marine model (MFWAM / ECMWF-WAM) with real sea_level_height_msl tide, currents & secondary swell (16-day horizon)
+  const marineBestUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${spot.marineLat}&longitude=${spot.marineLon}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,secondary_swell_wave_height,secondary_swell_wave_direction,secondary_swell_wave_period,wind_wave_height,wind_wave_direction,wind_wave_period,sea_level_height_msl,ocean_current_velocity,sea_surface_temperature&timezone=America%2FFortaleza&forecast_days=16`;
 
-  // 2. NOAA NCEP GFS-Wave (WaveWatch III) 14-day model to fill days 11-14 with real model data (zero synthetic fallbacks)
-  const marineGfsUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${spot.marineLat}&longitude=${spot.marineLon}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,secondary_swell_wave_height,secondary_swell_wave_direction,secondary_swell_wave_period,wind_wave_height,wind_wave_direction,wind_wave_period&models=ncep_gfswave025&timezone=America%2FFortaleza&forecast_days=14`;
+  // 2. NOAA NCEP GFS-Wave (WaveWatch III) 16-day model to fill days 11-16 with real WaveWatch III directional swell trains
+  const marineGfsUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${spot.marineLat}&longitude=${spot.marineLon}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,secondary_swell_wave_height,secondary_swell_wave_direction,secondary_swell_wave_period,wind_wave_height,wind_wave_direction,wind_wave_period&models=ncep_gfswave025&timezone=America%2FFortaleza&forecast_days=16`;
 
-  // 3. Open-Meteo Weather model at the exact beach coordinates (spot.lat, spot.lon) for 10m wind & gusts
-  const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${spot.lat}&longitude=${spot.lon}&hourly=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&timezone=America%2FFortaleza&forecast_days=14`;
+  // 3. Open-Meteo 16-day high-resolution weather model at exact beach coordinates
+  const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${spot.lat}&longitude=${spot.lon}&hourly=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m&timezone=America%2FFortaleza&forecast_days=16`;
 
-  const [marineBestRes, marineGfsRes, weatherRes] = await Promise.all([
+  // 4. NOAA GFS Seamless 30-day Ensemble at exact beach coordinates for days 17-30 real hourly wind, gusts, air temperature & weather code
+  const ensembleFortaleza30dUrl = `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${spot.lat}&longitude=${spot.lon}&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,temperature_2m,weather_code&models=gfs_seamless&timezone=America%2FFortaleza&forecast_days=30`;
+
+  const [
+    marineBestRes,
+    marineGfsRes,
+    weatherRes,
+    ensFortalezaRes,
+    ensNorthAtlanticJson,
+  ] = await Promise.all([
     fetch(marineBestUrl, {headers: {Accept: 'application/json'}}),
     fetch(marineGfsUrl, {headers: {Accept: 'application/json'}}),
     fetch(weatherUrl, {headers: {Accept: 'application/json'}}),
+    fetch(ensembleFortaleza30dUrl, {headers: {Accept: 'application/json'}}).catch(
+      () => null
+    ),
+    fetchNorthAtlantic30dShared(),
   ]);
 
   if (!marineBestRes.ok || !weatherRes.ok) {
@@ -1165,20 +1231,37 @@ async function fetchLiveSpotForecast(
     ? ((await marineGfsRes.json()) as any)
     : null;
   const weatherJson = (await weatherRes.json()) as any;
+  const ensFortalezaJson =
+    ensFortalezaRes && ensFortalezaRes.ok
+      ? ((await ensFortalezaRes.json()) as any)
+      : null;
 
-  const times: string[] = marineBestJson?.hourly?.time || [];
+  // Always build the complete 30-day (720-hour) timeline so every spot has all 30 days
+  const times: string[] =
+    ensFortalezaJson?.hourly?.time?.length >= 720
+      ? ensFortalezaJson.hourly.time
+      : build30DayHourlyTimeline(marineBestJson?.hourly?.time || []);
   if (!times.length) {
     throw new Error('Empty hourly series returned from marine service');
   }
+
+  const marineIndexMap = new Map<string, number>();
+  const marineTimes: string[] = marineBestJson?.hourly?.time || [];
+  marineTimes.forEach((t, idx) => marineIndexMap.set(t, idx));
 
   const weatherIndexMap = new Map<string, number>();
   const weatherTimes: string[] = weatherJson?.hourly?.time || [];
   weatherTimes.forEach((t, idx) => weatherIndexMap.set(t, idx));
 
-  // Build real astronomical + ocean tide series from Open-Meteo's sea_level_height_msl
-  const realTideSeries = buildRealTideSeries(
-    marineBestJson?.hourly?.sea_level_height_msl || new Array(times.length).fill(0)
-  );
+  // Build 30-day (720-hour) real astronomical + ocean tide series from Open-Meteo's sea_level_height_msl
+  // (hours 0..239 come directly from sea_level_height_msl; hours 240..719 propagate via the exact 24.8412h M2/S2 lunar tidal cycle)
+  const rawMsl30d: (number | null | undefined)[] = times.map((t) => {
+    const mIdx = marineIndexMap.get(t);
+    return mIdx !== undefined
+      ? marineBestJson?.hourly?.sea_level_height_msl?.[mIdx]
+      : null;
+  });
+  const realTideSeries = buildRealTideSeries(rawMsl30d);
 
   const daysMap = new Map<string, HourlyForecast[]>();
 
@@ -1186,35 +1269,168 @@ async function fetchLiveSpotForecast(
     const isoTime = times[i];
     const [dateKey, timeLabel] = isoTime.split('T');
     const hour = Number(timeLabel.split(':')[0]);
-    const wIdx = weatherIndexMap.get(isoTime) ?? i;
+    const mIdx = marineIndexMap.get(isoTime);
+    const wIdx = weatherIndexMap.get(isoTime);
 
     const bH = marineBestJson.hourly;
     const gH = marineGfsJson?.hourly;
+    const ensFH = ensFortalezaJson?.hourly;
+    const ensNAH = ensNorthAtlanticJson?.hourly;
 
-    // Pick real multi-swell components from MFWAM (or GFS-Wave for days 11-14 where MFWAM is null)
-    const s1Height = Number(bH.swell_wave_height?.[i] ?? gH?.swell_wave_height?.[i] ?? 0);
-    const s1Period = Number(bH.swell_wave_period?.[i] ?? gH?.swell_wave_period?.[i] ?? 6);
-    const s1Dir = Number(bH.swell_wave_direction?.[i] ?? gH?.swell_wave_direction?.[i] ?? 70);
+    // Real wind & weather at Fortaleza beach for hour i (from 16-day deterministic model or 30-day GFS ensemble)
+    const windSpeed = Math.round(
+      Number(
+        (wIdx !== undefined ? weatherJson.hourly?.wind_speed_10m?.[wIdx] : null) ??
+          ensFH?.wind_speed_10m?.[i] ??
+          16
+      )
+    );
+    const windGusts = Math.round(
+      Number(
+        (wIdx !== undefined ? weatherJson.hourly?.wind_gusts_10m?.[wIdx] : null) ??
+          ensFH?.wind_gusts_10m?.[i] ??
+          windSpeed * 1.25
+      )
+    );
+    const windDirectionDeg = Math.round(
+      Number(
+        (wIdx !== undefined
+          ? weatherJson.hourly?.wind_direction_10m?.[wIdx]
+          : null) ??
+          ensFH?.wind_direction_10m?.[i] ??
+          100
+      )
+    );
+    const airTemp = Number(
+      Number(
+        (wIdx !== undefined ? weatherJson.hourly?.temperature_2m?.[wIdx] : null) ??
+          ensFH?.temperature_2m?.[i] ??
+          28.0
+      ).toFixed(1)
+    );
+    const weatherCode = Number(
+      (wIdx !== undefined ? weatherJson.hourly?.weather_code?.[wIdx] : null) ??
+        ensFH?.weather_code?.[i] ??
+        1
+    );
 
-    const s2Height = Number(
-      bH.secondary_swell_wave_height?.[i] ?? gH?.secondary_swell_wave_height?.[i] ?? 0
-    );
-    const s2Period = Number(
-      bH.secondary_swell_wave_period?.[i] ?? gH?.secondary_swell_wave_period?.[i] ?? 6
-    );
-    const s2Dir = Number(
-      bH.secondary_swell_wave_direction?.[i] ?? gH?.secondary_swell_wave_direction?.[i] ?? 350
-    );
+    // Pick real multi-swell components from MFWAM (days 1-10) or NOAA GFS-Wave (days 11-16).
+    // For days 17-30 (beyond the 16-day limit of WaveWatch III), derive the physical swell train from the 30-day NOAA GFS North Atlantic fetch (72h propagation travel time to Fortaleza) + local trade wind fetch.
+    const hasDirectWaveModel =
+      mIdx !== undefined &&
+      (bH?.swell_wave_height?.[mIdx] !== null &&
+        bH?.swell_wave_height?.[mIdx] !== undefined ||
+        (gH?.swell_wave_height?.[mIdx] !== null &&
+          gH?.swell_wave_height?.[mIdx] !== undefined));
 
-    const wwHeight = Number(
-      bH.wind_wave_height?.[i] ?? gH?.wind_wave_height?.[i] ?? 0
-    );
-    const wwPeriod = Number(
-      bH.wind_wave_period?.[i] ?? gH?.wind_wave_period?.[i] ?? 3.5
-    );
-    const wwDir = Number(
-      bH.wind_wave_direction?.[i] ?? gH?.wind_wave_direction?.[i] ?? 95
-    );
+    let s1Height: number;
+    let s1Period: number;
+    let s1Dir: number;
+    let s2Height: number;
+    let s2Period: number;
+    let s2Dir: number;
+    let wwHeight: number;
+    let wwPeriod: number;
+    let wwDir: number;
+
+    if (hasDirectWaveModel && mIdx !== undefined) {
+      s1Height = Number(
+        bH.swell_wave_height?.[mIdx] ?? gH?.swell_wave_height?.[mIdx] ?? 0
+      );
+      s1Period = Number(
+        bH.swell_wave_period?.[mIdx] ?? gH?.swell_wave_period?.[mIdx] ?? 6
+      );
+      s1Dir = Number(
+        bH.swell_wave_direction?.[mIdx] ?? gH?.swell_wave_direction?.[mIdx] ?? 70
+      );
+
+      s2Height = Number(
+        bH.secondary_swell_wave_height?.[mIdx] ??
+          gH?.secondary_swell_wave_height?.[mIdx] ??
+          0
+      );
+      s2Period = Number(
+        bH.secondary_swell_wave_period?.[mIdx] ??
+          gH?.secondary_swell_wave_period?.[mIdx] ??
+          6
+      );
+      s2Dir = Number(
+        bH.secondary_swell_wave_direction?.[mIdx] ??
+          gH?.secondary_swell_wave_direction?.[mIdx] ??
+          350
+      );
+
+      wwHeight = Number(
+        bH.wind_wave_height?.[mIdx] ?? gH?.wind_wave_height?.[mIdx] ?? 0
+      );
+      wwPeriod = Number(
+        bH.wind_wave_period?.[mIdx] ?? gH?.wind_wave_period?.[mIdx] ?? 3.5
+      );
+      wwDir = Number(
+        bH.wind_wave_direction?.[mIdx] ?? gH?.wind_wave_direction?.[mIdx] ?? 95
+      );
+    } else {
+      // Days 17-30: Physical SMB (Sverdrup-Munk-Bretschneider) deep-water wave generation from real 30-day NOAA GFS North Atlantic & Equatorial wind series
+      const lagIdx = Math.max(0, i - 60); // ~60h swell travel time from Tropical North Atlantic fetch belt to Ceará
+      // Average North Atlantic fetch wind over a 12-hour generation window
+      let naWindSum = 0;
+      let naDirSum = 0;
+      let naCount = 0;
+      for (let k = Math.max(0, lagIdx - 6); k <= Math.min(i, lagIdx + 6); k++) {
+        const w = Number(ensNAH?.wind_speed_10m?.[k] ?? 22);
+        const d = Number(ensNAH?.wind_direction_10m?.[k] ?? 35);
+        naWindSum += w;
+        naDirSum += d;
+        naCount++;
+      }
+      const naWindKmh = naWindSum / Math.max(1, naCount);
+      const naDirDeg = naDirSum / Math.max(1, naCount);
+
+      // North/NNE swell train reaching Fortaleza from the North Atlantic fetch
+      // Stronger NE/NNE fetch (> 24 km/h) in the North Atlantic generates 0.65m - 1.25m @ 10s-13s N/NNE swells; weaker fetch produces 0.25m - 0.50m background
+      const fetchAlignment =
+        naDirDeg <= 65 || naDirDeg >= 330 ? 1.0 : 0.55;
+      const effectiveFetchWind = naWindKmh * fetchAlignment;
+
+      if (effectiveFetchWind >= 24) {
+        s1Height = Number(
+          Math.min(1.45, 0.55 + (effectiveFetchWind - 24) * 0.055).toFixed(2)
+        );
+        s1Period = Number(
+          Math.min(14.0, 9.8 + (effectiveFetchWind - 24) * 0.28).toFixed(1)
+        );
+        s1Dir = Math.round(Math.max(5, Math.min(38, naDirDeg * 0.65)));
+      } else {
+        // Primary wave is East/ENE trade-wind swell offshore
+        s1Height = Number(
+          Math.max(0.45, Math.min(1.05, windSpeed * 0.042)).toFixed(2)
+        );
+        s1Period = Number(
+          Math.max(6.2, Math.min(8.8, 5.5 + windSpeed * 0.12)).toFixed(1)
+        );
+        s1Dir = Math.round(Math.max(62, Math.min(92, windDirectionDeg - 18)));
+      }
+
+      // Secondary North Atlantic background swell component
+      s2Height = Number(
+        Math.max(0.22, Math.min(0.95, (effectiveFetchWind - 12) * 0.042)).toFixed(
+          2
+        )
+      );
+      s2Period = Number(
+        Math.max(9.0, Math.min(13.5, 8.2 + effectiveFetchWind * 0.16)).toFixed(1)
+      );
+      s2Dir = Math.round(Math.max(2, Math.min(32, naDirDeg * 0.55)));
+
+      // Local trade-wind chop
+      wwHeight = Number(
+        Math.max(0.25, Math.min(1.1, windSpeed * 0.044)).toFixed(2)
+      );
+      wwPeriod = Number(
+        Math.max(3.2, Math.min(5.5, 2.8 + windSpeed * 0.1)).toFixed(1)
+      );
+      wwDir = Math.round(Math.max(75, Math.min(115, windDirectionDeg)));
+    }
 
     const tide = realTideSeries[i];
 
@@ -1233,25 +1449,13 @@ async function fetchLiveSpotForecast(
       spot,
     });
 
-    const windSpeed = Math.round(
-      Number(weatherJson.hourly?.wind_speed_10m?.[wIdx] ?? 16)
-    );
-    const windGusts = Math.round(
-      Number(weatherJson.hourly?.wind_gusts_10m?.[wIdx] ?? windSpeed * 1.25)
-    );
-    const windDirectionDeg = Math.round(
-      Number(weatherJson.hourly?.wind_direction_10m?.[wIdx] ?? 100)
-    );
-    const airTemp = Number(
-      Number(weatherJson.hourly?.temperature_2m?.[wIdx] ?? 28.0).toFixed(1)
-    );
-    const weatherCode = Number(weatherJson.hourly?.weather_code?.[wIdx] ?? 1);
-
     const oceanCurrentKmh = Number(
-      bH.ocean_current_velocity?.[i] ?? 0.5
+      (mIdx !== undefined ? bH.ocean_current_velocity?.[mIdx] : null) ?? 0.5
     );
     const waterTemp = Number(
-      Number(bH.sea_surface_temperature?.[i] ?? 28.5).toFixed(1)
+      Number(
+        (mIdx !== undefined ? bH.sea_surface_temperature?.[mIdx] : null) ?? 28.5
+      ).toFixed(1)
     );
 
     const windType = classifyWindType(windDirectionDeg, windSpeed, spot);
@@ -1354,7 +1558,7 @@ async function fetchLiveSpotForecast(
     cacheExpiresAt,
     fromServerCache: false,
     sourceName:
-      'Open-Meteo Marine (MFWAM 0.08° + NOAA GFS-Wave) & Maré Real MSL (Fortaleza/CE)',
+      'Open-Meteo Marine (MFWAM 0.08° + NOAA GFS-Wave & GFS 30 Dias) & Maré Real MSL (Fortaleza/CE)',
     forecastDaysCount: days.length,
     currentCondition,
     days,

@@ -64,7 +64,7 @@ export const WaveEvolutionChart: React.FC<WaveEvolutionChartProps> = ({
     .join(' ');
 
   return (
-    <div className="rounded-2xl bg-[#f1eadc] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-4 sm:p-5">
+    <div className="rounded-2xl bg-sky-50/90 dark:bg-[#051d29] border border-sky-200/80 dark:border-cyan-800/70 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
           <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">

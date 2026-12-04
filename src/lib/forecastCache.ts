@@ -2,9 +2,13 @@ import {
   CachedForecastEnvelope,
   SpotForecastResponse,
 } from '../types/surf.ts';
+import {
+  fetchClientDirectOverview,
+  fetchClientDirectSpotForecast,
+} from './clientForecastEngine.ts';
 
-const STORAGE_PREFIX = 'fortalsurf_forecast_v3_';
-const OVERVIEW_STORAGE_KEY = 'fortalsurf_overview_v3';
+const STORAGE_PREFIX = 'fortalsurf_forecast_v4_';
+const OVERVIEW_STORAGE_KEY = 'fortalsurf_overview_v4';
 const FAVORITES_KEY = 'fortalsurf_favorites_v2';
 const LAST_SPOT_KEY = 'fortalsurf_selected_spot_v2';
 
@@ -136,8 +140,9 @@ export async function fetchSpotForecastSmart(
       forceRefresh ? '?refresh=true' : ''
     }`;
     const res = await fetch(url);
-    if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) {
+      throw new Error(`API indisponível (${res.status})`);
     }
     const liveData = prunePastDays((await res.json()) as SpotForecastResponse);
     saveForecastToLocalCache(spotId, liveData);
@@ -152,18 +157,32 @@ export async function fetchSpotForecastSmart(
           ? 'server-cache'
           : 'live',
     };
-  } catch (networkErr) {
-    // Fallback to local browser cache if network fails
-    const local = loadForecastFromLocalCache(spotId);
-    if (local) {
+  } catch {
+    // On static hosts (e.g. GitHub Pages) where /api/* does not exist, compute directly in browser from Open-Meteo APIs
+    try {
+      const directData = prunePastDays(
+        await fetchClientDirectSpotForecast(spotId)
+      );
+      saveForecastToLocalCache(spotId, directData);
       return {
-        data: local.data,
-        cachedAt: local.cachedAt,
-        isFromLocalCache: true,
-        cacheReason: 'fallback-cache',
+        data: directData,
+        cachedAt: directData.fetchedAt,
+        isFromLocalCache: false,
+        cacheReason: 'live',
       };
+    } catch (directErr) {
+      // Fallback to local browser cache if both server and direct network calls fail
+      const local = loadForecastFromLocalCache(spotId);
+      if (local) {
+        return {
+          data: local.data,
+          cachedAt: local.cachedAt,
+          isFromLocalCache: true,
+          cacheReason: 'fallback-cache',
+        };
+      }
+      throw directErr;
     }
-    throw networkErr;
   }
 }
 
@@ -191,7 +210,10 @@ export async function fetchOverviewSmart(
     const res = await fetch(
       `/api/forecasts/overview${forceRefresh ? '?refresh=true' : ''}`
     );
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) {
+      throw new Error(`API indisponível (${res.status})`);
+    }
     const json = (await res.json()) as {
       fetchedAt: string;
       forecasts: SpotForecastResponse[];
@@ -205,16 +227,28 @@ export async function fetchOverviewSmart(
         cleaned.some((f) => f.fromServerCache) && !forceRefresh
       ),
     };
-  } catch (err) {
-    const local = loadOverviewFromLocalCache();
-    if (local) {
+  } catch {
+    // Static host fallback (GitHub Pages): fetch and compute all 5 Fortaleza spots directly in the browser
+    try {
+      const direct = await fetchClientDirectOverview();
+      const cleaned = direct.forecasts.map(prunePastDays);
+      saveOverviewToLocalCache(cleaned);
       return {
-        forecasts: local.forecasts,
-        cachedAt: local.cachedAt,
-        isFromCache: true,
+        forecasts: cleaned,
+        cachedAt: direct.fetchedAt,
+        isFromCache: false,
       };
+    } catch (directErr) {
+      const local = loadOverviewFromLocalCache();
+      if (local) {
+        return {
+          forecasts: local.forecasts,
+          cachedAt: local.cachedAt,
+          isFromCache: true,
+        };
+      }
+      throw directErr;
     }
-    throw err;
   }
 }
 

@@ -73,7 +73,7 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
     : day.keyHours.filter((h) => h.hour >= 5 && h.hour <= 21);
 
   return (
-    <section className="rounded-3xl bg-[#faf7f2] dark:bg-[#202226] border border-[#dcd3c2] dark:border-zinc-800 p-4 sm:p-6 space-y-6 shadow-xs">
+    <section className="rounded-3xl bg-white/95 dark:bg-[#072736]/95 border border-sky-200/90 dark:border-cyan-800/70 p-4 sm:p-6 space-y-6 shadow-xs">
       {/* Warning Banner when day is Low Quality for surf */}
       {summary.isLowQualityDay && (
         <div className="rounded-2xl bg-rose-500/15 dark:bg-rose-950/45 border border-rose-600/35 dark:border-rose-500/35 p-4 flex items-start gap-3">
@@ -90,7 +90,7 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
       )}
 
       {/* Day Header & Best Session Windows (Morning + Afternoon) */}
-      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 border-b border-[#dcd3c2] dark:border-zinc-800 pb-5">
+      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4 border-b border-sky-100 dark:border-cyan-800/70 pb-5">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">
@@ -157,17 +157,17 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
       {/* The 4 Essential Surfer Metrics Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* 1. Altura da Maré (Cheia, Seca, Secando, Enchendo) */}
-        <div className="rounded-2xl bg-[#f1eadc] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-4 space-y-1.5">
-          <div className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5 font-medium">
-            <Compass className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+        <div className="rounded-2xl bg-sky-50/90 dark:bg-[#051d29] border border-sky-200/80 dark:border-cyan-800/70 p-4 space-y-1.5">
+          <div className="text-xs text-sky-800 dark:text-sky-300 flex items-center gap-1.5 font-medium">
+            <Compass className="w-4 h-4 text-sky-600 dark:text-cyan-400" />
             <span>1. Altura da Maré</span>
           </div>
-          <div className="text-base font-bold text-zinc-900 dark:text-white font-mono">
+          <div className="text-base font-bold text-slate-900 dark:text-white font-mono">
             {summary.sessionWindows[0]
               ? `${summary.sessionWindows[0].tideHeight.toFixed(1).replace('.', ',')}m • ${summary.sessionWindows[0].tideState}`
               : summary.tideSummary}
           </div>
-          <div className="text-xs text-zinc-600 dark:text-zinc-400 leading-snug">
+          <div className="text-xs text-slate-600 dark:text-sky-200/85 leading-snug">
             {summary.tideSummary}
           </div>
           <div className="text-[11px] text-teal-800 dark:text-teal-300 font-semibold pt-0.5">
@@ -176,15 +176,15 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
         </div>
 
         {/* 2. Vento (Forte ou Fraco) */}
-        <div className="rounded-2xl bg-[#f1eadc] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-4 space-y-1.5">
-          <div className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5 font-medium">
-            <Wind className="w-4 h-4 text-amber-700 dark:text-amber-400" />
+        <div className="rounded-2xl bg-amber-50/85 dark:bg-[#051d29] border border-amber-200/80 dark:border-cyan-800/70 p-4 space-y-1.5">
+          <div className="text-xs text-amber-900 dark:text-amber-300 flex items-center gap-1.5 font-medium">
+            <Wind className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             <span>2. Vento (Forte ou Fraco)</span>
           </div>
-          <div className="text-base font-bold text-zinc-900 dark:text-white font-mono">
+          <div className="text-base font-bold text-slate-900 dark:text-white font-mono">
             {summary.predominantWindStrength} ({summary.minWindSpeed} km/h)
           </div>
-          <div className="text-xs text-zinc-600 dark:text-zinc-400">
+          <div className="text-xs text-slate-600 dark:text-sky-200/85">
             Melhor janela: {summary.bestWindCondition}
           </div>
           <div className="text-[11px] text-amber-800 dark:text-amber-300 font-semibold pt-0.5">
@@ -195,16 +195,16 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
         </div>
 
         {/* 3. Potência da Onda */}
-        <div className="rounded-2xl bg-[#f1eadc] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-4 space-y-1.5">
-          <div className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5 font-medium">
-            <Gauge className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
+        <div className="rounded-2xl bg-emerald-50/85 dark:bg-[#051d29] border border-emerald-200/80 dark:border-cyan-800/70 p-4 space-y-1.5">
+          <div className="text-xs text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5 font-medium">
+            <Gauge className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>3. Potência da Onda</span>
           </div>
-          <div className="text-base font-bold text-zinc-900 dark:text-white font-mono">
+          <div className="text-base font-bold text-slate-900 dark:text-white font-mono">
             {summary.predominantWavePowerLabel} ({summary.predominantWaveEnergyKj}{' '}
             kJ)
           </div>
-          <div className="text-xs text-zinc-600 dark:text-zinc-400 font-mono">
+          <div className="text-xs text-slate-600 dark:text-sky-200/85 font-mono">
             Altura: {summary.predominantWaveHeight.toFixed(1).replace('.', ',')}m
             (Máx {summary.maxWaveHeight.toFixed(1).replace('.', ',')}m)
           </div>
@@ -218,12 +218,12 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
         </div>
 
         {/* 4. Direção do Swell */}
-        <div className="rounded-2xl bg-[#f1eadc] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-4 space-y-1.5">
-          <div className="text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5 font-medium">
-            <Waves className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+        <div className="rounded-2xl bg-sky-50/90 dark:bg-[#051d29] border border-sky-200/80 dark:border-cyan-800/70 p-4 space-y-1.5">
+          <div className="text-xs text-sky-800 dark:text-sky-300 flex items-center gap-1.5 font-medium">
+            <Waves className="w-4 h-4 text-teal-600 dark:text-teal-400" />
             <span>4. Direção do Swell</span>
           </div>
-          <div className="text-base font-bold text-zinc-900 dark:text-white font-mono flex items-center gap-2">
+          <div className="text-base font-bold text-slate-900 dark:text-white font-mono flex items-center gap-2">
             <span>
               {summary.predominantSwellDirection} (
               {summary.predominantSwellDirectionDeg}°)
@@ -235,7 +235,7 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
               }}
             />
           </div>
-          <div className="text-xs text-zinc-600 dark:text-zinc-400 font-mono">
+          <div className="text-xs text-slate-600 dark:text-sky-200/85 font-mono">
             Período: {summary.predominantPeriod}s (Pico {summary.bestSwellPeriod}
             s)
           </div>
@@ -272,7 +272,7 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
           ].map(({shift, icon: Icon, accent}) => (
             <div
               key={shift.periodName}
-              className="rounded-2xl bg-[#f1eadc] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-4 flex items-center justify-between gap-3"
+              className="rounded-2xl bg-sky-50/90 dark:bg-[#051d29] border border-sky-200/80 dark:border-cyan-800/70 p-4 flex items-center justify-between gap-3"
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -332,20 +332,20 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowNightHours((prev) => !prev)}
-              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#ebe4d5] hover:bg-[#e2d9c8] dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-[#dcd3c2] dark:border-zinc-700 text-xs font-medium text-zinc-800 dark:text-zinc-200 transition-colors cursor-pointer whitespace-nowrap"
+              className="min-h-[38px] px-3 py-1.5 rounded-xl bg-sky-100/90 hover:bg-sky-200/80 dark:bg-[#051d29] dark:hover:bg-[#0b384d] border border-sky-200 dark:border-cyan-800 text-xs font-medium text-sky-950 dark:text-sky-100 transition-colors cursor-pointer whitespace-nowrap"
             >
               {showNightHours
                 ? 'Apenas 05h–21h'
                 : 'Incluir Madrugada (00h/03h)'}
             </button>
 
-            <div className="flex items-center p-1 rounded-xl bg-[#ebe4d5] dark:bg-zinc-900 border border-[#dcd3c2] dark:border-zinc-800">
+            <div className="flex items-center p-1 rounded-xl bg-sky-100/90 dark:bg-[#051d29] border border-sky-200 dark:border-cyan-800">
               <button
                 onClick={() => setViewMode('cards')}
                 className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   viewMode === 'cards'
-                    ? 'bg-zinc-900 text-[#faf7f2] dark:bg-zinc-200 dark:text-zinc-950 font-semibold'
-                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                    ? 'bg-sky-700 text-white dark:bg-emerald-500 dark:text-slate-950 font-semibold'
+                    : 'text-sky-800 dark:text-sky-300 hover:text-sky-950 dark:hover:text-white'
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
@@ -355,8 +355,8 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
                 onClick={() => setViewMode('table')}
                 className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   viewMode === 'table'
-                    ? 'bg-zinc-900 text-[#faf7f2] dark:bg-zinc-200 dark:text-zinc-950 font-semibold'
-                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                    ? 'bg-sky-700 text-white dark:bg-emerald-500 dark:text-slate-950 font-semibold'
+                    : 'text-sky-800 dark:text-sky-300 hover:text-sky-950 dark:hover:text-white'
                 }`}
               >
                 <TableIcon className="w-3.5 h-3.5" />
@@ -380,8 +380,8 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
                   onClick={() => onSelectHour(h, day)}
                   className={`text-left rounded-2xl p-4 border transition-all cursor-pointer group ${
                     h.isBestHourOfDay
-                      ? 'bg-emerald-600/10 dark:bg-emerald-950/25 border-emerald-600/45 dark:border-emerald-500/45 hover:border-emerald-600 dark:hover:border-emerald-400'
-                      : 'bg-[#f1eadc] dark:bg-[#1a1c20] border-[#dcd3c2] dark:border-zinc-800 hover:border-zinc-500 dark:hover:border-zinc-600'
+                      ? 'bg-emerald-500/15 dark:bg-emerald-950/30 border-emerald-500/60 dark:border-emerald-400/60 hover:border-emerald-600 dark:hover:border-emerald-400'
+                      : 'bg-sky-50/85 dark:bg-[#051d29] border-sky-200/80 dark:border-cyan-800/70 hover:border-sky-400 dark:hover:border-cyan-600'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -482,10 +482,10 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
           </div>
         ) : (
           /* Table View with the 4 Core Metrics */
-          <div className="overflow-x-auto rounded-2xl border border-[#dcd3c2] dark:border-zinc-800 bg-[#f1eadc] dark:bg-[#1a1c20]">
+          <div className="overflow-x-auto rounded-2xl border border-sky-200 dark:border-cyan-800 bg-sky-50/75 dark:bg-[#051d29]">
             <table className="w-full text-left border-collapse min-w-[660px]">
               <thead>
-                <tr className="border-b border-[#dcd3c2] dark:border-zinc-800 text-xs text-zinc-600 dark:text-zinc-400 bg-[#e8dfce] dark:bg-zinc-900/70">
+                <tr className="border-b border-sky-200 dark:border-cyan-800 text-xs text-sky-900 dark:text-sky-300 bg-sky-100/90 dark:bg-[#041620]">
                   <th className="py-3 px-4 font-semibold">Horário</th>
                   <th className="py-3 px-4 font-semibold">
                     Maré (Cheia/Seca/Enchendo/Secando)
@@ -500,15 +500,15 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#dcd3c2] dark:divide-zinc-800/80 text-sm font-mono tabular-nums">
+              <tbody className="divide-y divide-sky-200/80 dark:divide-cyan-800/60 text-sm font-mono tabular-nums">
                 {visibleHours.map((h) => (
                   <tr
                     key={h.timeLabel}
                     onClick={() => onSelectHour(h, day)}
                     className={`cursor-pointer transition-colors ${
                       h.isBestHourOfDay
-                        ? 'bg-emerald-600/10 dark:bg-emerald-950/30 hover:bg-emerald-600/15 dark:hover:bg-emerald-950/45'
-                        : 'hover:bg-[#e8dfce]/70 dark:hover:bg-zinc-800/50'
+                        ? 'bg-emerald-500/15 dark:bg-emerald-950/30 hover:bg-emerald-500/25 dark:hover:bg-emerald-950/45'
+                        : 'hover:bg-sky-100/70 dark:hover:bg-[#082d3f]/60'
                     }`}
                   >
                     <td className="py-3.5 px-4 font-bold text-zinc-900 dark:text-white">

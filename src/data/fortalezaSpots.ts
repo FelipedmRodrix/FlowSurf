@@ -37,7 +37,7 @@ export const FORTALEZA_SPOTS: FortalezaSpot[] = [
       'Espigões de pedra nas laterais das valas',
       'Fundo raso e fechadeira quando a maré seca demais',
     ],
-    imageUrl: '/src/assets/images/praia_leste_oeste_fortaleza_1796223479918.jpg',
+    imageUrl: './src/assets/images/praia_leste_oeste_fortaleza_1796223479918.jpg',
   },
   {
     id: 'iracema',
@@ -75,7 +75,7 @@ export const FORTALEZA_SPOTS: FortalezaSpot[] = [
       'Pilastras e cabeças de pedra expostas na maré muito seca',
       'Crowd concentrado no pico principal',
     ],
-    imageUrl: '/src/assets/images/praia_de_iracema_fortaleza_1796223477759.jpg',
+    imageUrl: './src/assets/images/praia_de_iracema_fortaleza_1796223477759.jpg',
   },
   {
     id: 'crush',
@@ -113,7 +113,7 @@ export const FORTALEZA_SPOTS: FortalezaSpot[] = [
       'Pedras do espigão na lateral direita',
       'Fundo raso na maré seca extrema',
     ],
-    imageUrl: '/src/assets/images/praia_dos_crush_fortaleza_1796223489498.jpg',
+    imageUrl: './src/assets/images/praia_dos_crush_fortaleza_1796223489498.jpg',
   },
   {
     id: 'barra-do-ceara',
@@ -151,7 +151,7 @@ export const FORTALEZA_SPOTS: FortalezaSpot[] = [
       'Correnteza da foz do rio na vazante forte',
       'Bancadas de pedra em trechos rasos',
     ],
-    imageUrl: '/src/assets/images/praia_leste_oeste_fortaleza_1796223479918.jpg',
+    imageUrl: './src/assets/images/praia_leste_oeste_fortaleza_1796223479918.jpg',
   },
   {
     id: 'futuro',
@@ -189,7 +189,7 @@ export const FORTALEZA_SPOTS: FortalezaSpot[] = [
       'Correnteza lateral e de retorno muito forte quando o vento sopra',
       'Mar mexido e sem abrigo de espigões',
     ],
-    imageUrl: '/src/assets/images/praia_do_futuro_fortaleza_1796223477756.jpg',
+    imageUrl: './src/assets/images/praia_do_futuro_fortaleza_1796223477756.jpg',
   },
 ];
 

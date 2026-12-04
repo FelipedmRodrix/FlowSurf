@@ -7,10 +7,29 @@ import {
   fetchClientDirectSpotForecast,
 } from './clientForecastEngine.ts';
 
-const STORAGE_PREFIX = 'fortalsurf_forecast_v4_';
-const OVERVIEW_STORAGE_KEY = 'fortalsurf_overview_v4';
+const STORAGE_PREFIX = 'fortalsurf_forecast_v6_';
+const OVERVIEW_STORAGE_KEY = 'fortalsurf_overview_v6';
 const FAVORITES_KEY = 'fortalsurf_favorites_v2';
 const LAST_SPOT_KEY = 'fortalsurf_selected_spot_v2';
+
+let backendApiUnavailable = false;
+
+function shouldUseDirectBrowserEngine(): boolean {
+  if (backendApiUnavailable) return true;
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname || '';
+    if (
+      host.endsWith('github.io') ||
+      host.endsWith('pages.dev') ||
+      host.endsWith('netlify.app') ||
+      host.endsWith('vercel.app') ||
+      window.location.protocol === 'file:'
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
 
 // Prune any days from the past so cached data never displays yesterday as current forecast
 function prunePastDays(response: SpotForecastResponse): SpotForecastResponse {
@@ -60,7 +79,12 @@ export function loadForecastFromLocalCache(
       data: SpotForecastResponse;
       cachedAt: string;
     };
-    if (!parsed || !parsed.data || !Array.isArray(parsed.data.days)) {
+    if (
+      !parsed ||
+      !parsed.data ||
+      !Array.isArray(parsed.data.days) ||
+      parsed.data.days.length === 0
+    ) {
       return null;
     }
     return {
@@ -103,7 +127,13 @@ export function loadOverviewFromLocalCache(): {
       forecasts: SpotForecastResponse[];
       cachedAt: string;
     };
-    if (!parsed || !Array.isArray(parsed.forecasts)) return null;
+    if (
+      !parsed ||
+      !Array.isArray(parsed.forecasts) ||
+      parsed.forecasts.length === 0
+    ) {
+      return null;
+    }
     return {
       forecasts: parsed.forecasts.map(prunePastDays),
       cachedAt: parsed.cachedAt,
@@ -135,54 +165,58 @@ export async function fetchSpotForecastSmart(
     );
   }
 
-  try {
-    const url = `/api/forecast/${encodeURIComponent(spotId)}${
-      forceRefresh ? '?refresh=true' : ''
-    }`;
-    const res = await fetch(url);
-    const contentType = res.headers.get('content-type') || '';
-    if (!res.ok || !contentType.includes('application/json')) {
-      throw new Error(`API indisponível (${res.status})`);
-    }
-    const liveData = prunePastDays((await res.json()) as SpotForecastResponse);
-    saveForecastToLocalCache(spotId, liveData);
-
-    return {
-      data: liveData,
-      cachedAt: liveData.fetchedAt,
-      isFromLocalCache: Boolean(liveData.fromServerCache && !forceRefresh),
-      cacheReason: liveData.isStaleServerCache
-        ? 'fallback-cache'
-        : liveData.fromServerCache && !forceRefresh
-          ? 'server-cache'
-          : 'live',
-    };
-  } catch {
-    // On static hosts (e.g. GitHub Pages) where /api/* does not exist, compute directly in browser from Open-Meteo APIs
+  if (!shouldUseDirectBrowserEngine()) {
     try {
-      const directData = prunePastDays(
-        await fetchClientDirectSpotForecast(spotId)
-      );
-      saveForecastToLocalCache(spotId, directData);
-      return {
-        data: directData,
-        cachedAt: directData.fetchedAt,
-        isFromLocalCache: false,
-        cacheReason: 'live',
-      };
-    } catch (directErr) {
-      // Fallback to local browser cache if both server and direct network calls fail
-      const local = loadForecastFromLocalCache(spotId);
-      if (local) {
-        return {
-          data: local.data,
-          cachedAt: local.cachedAt,
-          isFromLocalCache: true,
-          cacheReason: 'fallback-cache',
-        };
+      const url = `./api/forecast/${encodeURIComponent(spotId)}${
+        forceRefresh ? '?refresh=true' : ''
+      }`;
+      const res = await fetch(url);
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        backendApiUnavailable = true;
+        throw new Error(`API indisponível (${res.status})`);
       }
-      throw directErr;
+      const liveData = prunePastDays((await res.json()) as SpotForecastResponse);
+      saveForecastToLocalCache(spotId, liveData);
+
+      return {
+        data: liveData,
+        cachedAt: liveData.fetchedAt,
+        isFromLocalCache: Boolean(liveData.fromServerCache && !forceRefresh),
+        cacheReason: liveData.isStaleServerCache
+          ? 'fallback-cache'
+          : liveData.fromServerCache && !forceRefresh
+            ? 'server-cache'
+            : 'live',
+      };
+    } catch {
+      backendApiUnavailable = true;
     }
+  }
+
+  // Direct browser calculation from Open-Meteo Marine + Weather + 30d GFS APIs (works on GitHub Pages and static hosts)
+  try {
+    const directData = prunePastDays(
+      await fetchClientDirectSpotForecast(spotId)
+    );
+    saveForecastToLocalCache(spotId, directData);
+    return {
+      data: directData,
+      cachedAt: directData.fetchedAt,
+      isFromLocalCache: false,
+      cacheReason: 'live',
+    };
+  } catch (directErr) {
+    const local = loadForecastFromLocalCache(spotId);
+    if (local) {
+      return {
+        data: local.data,
+        cachedAt: local.cachedAt,
+        isFromLocalCache: true,
+        cacheReason: 'fallback-cache',
+      };
+    }
+    throw directErr;
   }
 }
 
@@ -206,49 +240,54 @@ export async function fetchOverviewSmart(
     }
   }
 
-  try {
-    const res = await fetch(
-      `/api/forecasts/overview${forceRefresh ? '?refresh=true' : ''}`
-    );
-    const contentType = res.headers.get('content-type') || '';
-    if (!res.ok || !contentType.includes('application/json')) {
-      throw new Error(`API indisponível (${res.status})`);
-    }
-    const json = (await res.json()) as {
-      fetchedAt: string;
-      forecasts: SpotForecastResponse[];
-    };
-    const cleaned = json.forecasts.map(prunePastDays);
-    saveOverviewToLocalCache(cleaned);
-    return {
-      forecasts: cleaned,
-      cachedAt: json.fetchedAt,
-      isFromCache: Boolean(
-        cleaned.some((f) => f.fromServerCache) && !forceRefresh
-      ),
-    };
-  } catch {
-    // Static host fallback (GitHub Pages): fetch and compute all 5 Fortaleza spots directly in the browser
+  if (!shouldUseDirectBrowserEngine()) {
     try {
-      const direct = await fetchClientDirectOverview();
-      const cleaned = direct.forecasts.map(prunePastDays);
+      const res = await fetch(
+        `./api/forecasts/overview${forceRefresh ? '?refresh=true' : ''}`
+      );
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        backendApiUnavailable = true;
+        throw new Error(`API indisponível (${res.status})`);
+      }
+      const json = (await res.json()) as {
+        fetchedAt: string;
+        forecasts: SpotForecastResponse[];
+      };
+      const cleaned = json.forecasts.map(prunePastDays);
       saveOverviewToLocalCache(cleaned);
       return {
         forecasts: cleaned,
-        cachedAt: direct.fetchedAt,
-        isFromCache: false,
+        cachedAt: json.fetchedAt,
+        isFromCache: Boolean(
+          cleaned.some((f) => f.fromServerCache) && !forceRefresh
+        ),
       };
-    } catch (directErr) {
-      const local = loadOverviewFromLocalCache();
-      if (local) {
-        return {
-          forecasts: local.forecasts,
-          cachedAt: local.cachedAt,
-          isFromCache: true,
-        };
-      }
-      throw directErr;
+    } catch {
+      backendApiUnavailable = true;
     }
+  }
+
+  // Static host fallback (GitHub Pages): fetch and compute all 5 Fortaleza spots directly in the browser
+  try {
+    const direct = await fetchClientDirectOverview();
+    const cleaned = direct.forecasts.map(prunePastDays);
+    saveOverviewToLocalCache(cleaned);
+    return {
+      forecasts: cleaned,
+      cachedAt: direct.fetchedAt,
+      isFromCache: false,
+    };
+  } catch (directErr) {
+    const local = loadOverviewFromLocalCache();
+    if (local) {
+      return {
+        forecasts: local.forecasts,
+        cachedAt: local.cachedAt,
+        isFromCache: true,
+      };
+    }
+    throw directErr;
   }
 }
 

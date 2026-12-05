@@ -19,6 +19,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import {FORTALEZA_SPOTS} from './data/fortalezaSpots.ts';
+import {cardinalToPtBr} from './engine/math.ts';
 import type {
   DayForecast,
   FortalezaSpot,
@@ -881,19 +882,70 @@ export default function App() {
                     })}
                   </div>
 
-                  {/* 4 Métricas Essenciais (Ondas, Vento, Maré, Melhor Horário) */}
+                  {/* 4 Informações Essenciais para o Surfista */}
                   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                    {/* 1. Potência das Ondas */}
                     <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
                       <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                        Ondas
+                        Potência das Ondas
                       </div>
-                      <div className="text-base font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1 flex items-center gap-1.5">
-                        <span>
-                          {selectedSpotHourData.waveHeight
+                      <div className="text-base font-semibold text-zinc-900 dark:text-zinc-100 mt-1">
+                        {selectedSpotHourData.wavePowerLabel.replace(
+                          'Potência ',
+                          ''
+                        )}{' '}
+                        <span className="font-mono text-sm font-normal text-zinc-600 dark:text-zinc-400">
+                          ({selectedSpotHourData.waveHeight
                             .toFixed(1)
                             .replace('.', ',')}
-                          m · {selectedSpotHourData.swellPeriod.toFixed(0)}s{' '}
-                          {selectedSpotHourData.swellDirectionCardinal}
+                          m)
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                        Período {selectedSpotHourData.swellPeriod.toFixed(0)}s ·{' '}
+                        {selectedSpotHourData.analysis?.swell.seaState ===
+                        'Limpo'
+                          ? 'Mar limpo'
+                          : selectedSpotHourData.analysis?.swell.seaState ===
+                              'Levemente Mexido'
+                            ? 'Pouco mexido'
+                            : 'Mar mexido'}
+                      </div>
+                    </div>
+
+                    {/* 2. Vento (Tipo + Potência) */}
+                    <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
+                      <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                        Vento
+                      </div>
+                      <div className="text-base font-semibold text-zinc-900 dark:text-zinc-100 mt-1">
+                        {selectedSpotHourData.windType.startsWith('Maral')
+                          ? 'Maral'
+                          : selectedSpotHourData.windType}{' '}
+                        <span className="text-sm font-normal text-zinc-600 dark:text-zinc-400">
+                          ·{' '}
+                          {selectedSpotHourData.windStrength.replace(
+                            'Vento ',
+                            ''
+                          )}
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5">
+                        {selectedSpotHourData.windSpeed} km/h (raj.{' '}
+                        {selectedSpotHourData.windGusts} km/h)
+                      </div>
+                    </div>
+
+                    {/* 3. Lado do Swell */}
+                    <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
+                      <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                        Lado do Swell
+                      </div>
+                      <div className="text-base font-semibold text-zinc-900 dark:text-zinc-100 mt-1 flex items-center gap-1.5">
+                        <span className="truncate">
+                          {cardinalToPtBr(
+                            selectedSpotHourData.swellDirectionCardinal
+                          )}
                         </span>
                         <Navigation
                           className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0"
@@ -905,25 +957,19 @@ export default function App() {
                         />
                       </div>
                       <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                        {selectedSpotHourData.analysis?.swell.seaState ||
-                          selectedSpotHourData.wavePowerLabel}
+                        {selectedSpotHourData.analysis?.swell.isShadowedByCoast
+                          ? 'Não entra bem neste pico'
+                          : selectedSpotHourData.analysis?.swell
+                                .directionClass === 'Favorável'
+                            ? 'Entra bem neste pico'
+                            : selectedSpotHourData.analysis?.swell
+                                  .directionClass === 'Parcialmente Favorável'
+                              ? 'Entra parcial neste pico'
+                              : 'Direção pouco favorável'}
                       </div>
                     </div>
 
-                    <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
-                      <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                        Vento
-                      </div>
-                      <div className="text-base font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1">
-                        {selectedSpotHourData.windSpeed} km/h{' '}
-                        {selectedSpotHourData.windDirectionCardinal}
-                      </div>
-                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                        {selectedSpotHourData.windType} · raj.{' '}
-                        {selectedSpotHourData.windGusts} km/h
-                      </div>
-                    </div>
-
+                    {/* 4. Maré e Melhor Horário */}
                     <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
                       <div className="text-xs text-zinc-500 dark:text-zinc-400">
                         Maré
@@ -933,42 +979,32 @@ export default function App() {
                           .toFixed(1)
                           .replace('.', ',')}
                         m ·{' '}
-                        {selectedSpotHourData.analysis?.tide.trendClass ||
-                          selectedSpotHourData.tideState}
+                        <span className="font-sans">
+                          {selectedSpotHourData.analysis?.tide.trendClass ||
+                            selectedSpotHourData.tideState}
+                        </span>
                       </div>
                       <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                        {selectedSpotHourData.analysis?.tide.compatibility ||
-                          selectedSpotHourData.tideState}{' '}
-                        para {currentSpot.shortName}
-                      </div>
-                    </div>
-
-                    <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
-                      <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                        Melhor Horário
-                      </div>
-                      <div className="text-base font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1">
-                        {selectedSpotDay.summary.bestTimeWindow}
-                      </div>
-                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                        {selectedSpotHourData.currentStrength}
+                        {selectedSpotHourData.analysis?.tide.compatibility ===
+                        'Ideal'
+                          ? 'Boa pro pico'
+                          : selectedSpotHourData.analysis?.tide
+                                .compatibility === 'Aceitável'
+                            ? 'Razoável'
+                            : 'Fora do ideal'}{' '}
+                        · Melhor {selectedSpotDay.summary.bestTimeWindow}
                       </div>
                     </div>
                   </div>
 
                   {/* Link discreto para análise detalhada na aba Previsão */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ded6c6] dark:border-zinc-800 text-xs">
-                    <span className="text-zinc-500 dark:text-zinc-400">
-                      {selectedSpotHourData.analysis?.justification
-                        .reliabilityNote ||
-                        `Energia: ${selectedSpotHourData.waveEnergyKj} kJ · Água ${selectedSpotHourData.waterTemp.toFixed(0)}°C`}
-                    </span>
+                  <div className="flex justify-end pt-2 border-t border-[#ded6c6] dark:border-zinc-800 text-xs">
                     <button
                       type="button"
                       onClick={() => handleSelectSpot(currentSpot.id, true, true)}
                       className="font-medium text-zinc-900 dark:text-zinc-100 hover:underline inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <span>Ver previsão completa e ranking</span>
+                      <span>Ver previsão completa</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>

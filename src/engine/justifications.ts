@@ -1,3 +1,4 @@
+import {cardinalToPtBr} from './math.ts';
 import type {
   DataReliabilityReport,
   RuleJustification,
@@ -8,9 +9,35 @@ import type {
   WindInterpretation,
 } from './types.ts';
 
+function simpleWindType(orientation: WindInterpretation['orientation']): string {
+  switch (orientation) {
+    case 'Terral':
+      return 'terral';
+    case 'Terral Lateral':
+      return 'terral lateral';
+    case 'Lateral':
+      return 'lateral';
+    case 'Maral Moderado':
+    case 'Maral Forte':
+      return 'maral';
+  }
+}
+
+function simpleWindForce(intensity: WindInterpretation['intensity']): string {
+  switch (intensity) {
+    case 'Vento Fraco':
+      return 'fraco';
+    case 'Vento Moderado':
+      return 'moderado';
+    case 'Vento Forte':
+      return 'forte';
+  }
+}
+
 /**
- * Pure rule-driven textual justification generator (ZERO AI / LLM).
- * Every sentence is deterministically assembled from the rules activated during calculation.
+ * Pure rule-driven surfer-friendly justification generator (ZERO AI / LLM).
+ * Uses clear, direct Brazilian surf terminology focused on what matters:
+ * wind type & strength, wave power, swell direction, and tide fit.
  */
 export function buildRuleJustification(params: {
   rule: SpotRuleConfig;
@@ -26,42 +53,45 @@ export function buildRuleJustification(params: {
   const negativeReasons: string[] = [];
   const criticalAlerts: string[] = [...breakdown.criticalBlockers];
 
+  const windDirPt = cardinalToPtBr(wind.directionCardinal);
+  const swellDirPt = cardinalToPtBr(swell.directionCardinal);
+  const windTypeTxt = simpleWindType(wind.orientation);
+  const windForceTxt = simpleWindForce(wind.intensity);
+
   // --- WIND ---
   if (wind.speedKmh !== null) {
     if (breakdown.wind.status === 'favoravel') {
       positiveReasons.push(
-        `Vento ${wind.orientation.toLowerCase()} com intensidade favorável (${wind.speedKmh} km/h ${wind.directionCardinal}).`
+        `Vento ${windTypeTxt} ${windForceTxt} (${wind.speedKmh} km/h de ${windDirPt}).`
       );
     } else if (breakdown.wind.status === 'neutro') {
       positiveReasons.push(
-        `Vento ${wind.orientation.toLowerCase()} moderado (${wind.speedKmh} km/h ${wind.directionCardinal}), gerenciável no pico.`
+        `Vento ${windTypeTxt} ${windForceTxt} (${wind.speedKmh} km/h de ${windDirPt}).`
       );
     } else {
       negativeReasons.push(
-        `Vento ${wind.orientation.toLowerCase()} (${wind.speedKmh} km/h ${wind.directionCardinal}) prejudicando a parede da onda.`
+        `Vento ${windTypeTxt} ${windForceTxt} (${wind.speedKmh} km/h de ${windDirPt}) atrapalhando o mar.`
       );
     }
 
     if (wind.gustImpact === 'Prejudicial' && wind.gustsKmh !== null) {
       negativeReasons.push(
-        `Rajadas fortes de até ${wind.gustsKmh} km/h desorganizam a superfície.`
+        `Rajadas fortes de ${wind.gustsKmh} km/h deixam o mar mexido.`
       );
     }
   } else {
-    negativeReasons.push('Dados de vento ausentes para este horário.');
+    negativeReasons.push('Sem dados de vento para este horário.');
   }
 
-  // --- SWELL ---
+  // --- SWELL & WAVE POWER ---
   if (swell.waveHeightM !== null && swell.directionDeg !== null) {
     const hFmt = `${swell.waveHeightM.toFixed(1).replace('.', ',')}m`;
+    const powerTxt = swell.powerLabel.toLowerCase();
+
     if (swell.seaState === 'Muito Mexido') {
-      negativeReasons.push(
-        `Mar muito mexido por vagas curtas de vento (${Math.round(swell.chopRatio * 100)}% de chop), sem formação limpa.`
-      );
+      negativeReasons.push('Mar muito mexido pelo vento, sem parede limpa.');
     } else if (swell.seaState === 'Mexido') {
-      negativeReasons.push(
-        `Superfície mexida por ondas de vento (${Math.round(swell.chopRatio * 100)}% de chop).`
-      );
+      negativeReasons.push('Mar mexido pelo vento.');
     }
 
     if (
@@ -70,41 +100,39 @@ export function buildRuleJustification(params: {
       swell.seaState !== 'Muito Mexido'
     ) {
       positiveReasons.push(
-        `Ondulação de ${swell.directionCardinal} (${hFmt}) com direção compatível e boa formação.`
+        `Ondas de ${hFmt} (${powerTxt}) com swell entrando de ${swellDirPt}.`
       );
     } else if (
       swell.directionClass !== 'Desfavorável' &&
       swell.heightClass === 'Pequena'
     ) {
       positiveReasons.push(
-        `Ondulação de ${swell.directionCardinal} compatível, porém pequena (${hFmt}).`
+        `Swell de ${swellDirPt} entra no pico, mas com ondas pequenas (${hFmt}, ${powerTxt}).`
       );
     } else if (swell.heightClass === 'Insuficiente') {
       negativeReasons.push(
         swell.isShadowedByCoast
-          ? `Ondulação em alto-mar bloqueada pela ponta costeira (${hFmt} na arrebentação).`
-          : `Ondulação insuficiente (${hFmt}) para quebrar com força em ${rule.shortName}.`
+          ? `Swell de ${swellDirPt} passa por fora — ondas muito pequenas (${hFmt}).`
+          : `Ondas pequenas e sem força (${hFmt}).`
       );
     } else if (swell.heightClass === 'Excessiva') {
-      negativeReasons.push(
-        `Ondulação excessiva (${hFmt}) acima do limite confortável das bancadas.`
-      );
+      negativeReasons.push(`Mar grande demais (${hFmt}), fechando forte.`);
     } else if (swell.directionClass === 'Desfavorável') {
       negativeReasons.push(
-        `Direção da ondulação (${swell.directionCardinal} / ${swell.directionDeg}°) fora da janela ideal de ${rule.shortName}.`
+        `Swell de ${swellDirPt} não favorece ${rule.shortName}.`
       );
     }
   } else {
-    negativeReasons.push('Dados de ondulação ausentes para este horário.');
+    negativeReasons.push('Sem dados de ondulação para este horário.');
   }
 
   // --- PERIOD ---
   if (swell.periodS !== null) {
     const pFmt = `${swell.periodS.toFixed(0)}s`;
     if (swell.periodClass === 'Excelente' || swell.periodClass === 'Bom') {
-      positiveReasons.push(`Período adequado para o pico (${pFmt} · ${swell.energyKj} kJ).`);
+      positiveReasons.push(`Bom período das séries (${pFmt}).`);
     } else if (swell.periodClass === 'Curto') {
-      negativeReasons.push(`Período curto (${pFmt}) reduz a pressão e o alinhamento das séries.`);
+      negativeReasons.push(`Período curto (${pFmt}), ondas com pouca força.`);
     }
   }
 
@@ -116,18 +144,14 @@ export function buildRuleJustification(params: {
         ? 'enchendo'
         : tide.trendClass === 'Vazando'
           ? 'vazando'
-          : 'estável';
+          : 'parada';
 
     if (tide.compatibility === 'Ideal') {
-      positiveReasons.push(
-        `Maré dentro da janela favorável (${tFmt}, ${trendTxt}).`
-      );
+      positiveReasons.push(`Maré boa para o pico (${tFmt}, ${trendTxt}).`);
     } else if (tide.compatibility === 'Aceitável') {
-      positiveReasons.push(
-        `Maré aceitável (${tFmt}, ${trendTxt}) para o funcionamento das bancadas.`
-      );
+      positiveReasons.push(`Maré razoável (${tFmt}, ${trendTxt}).`);
     } else {
-      negativeReasons.push(tide.reason + '.');
+      negativeReasons.push(`${tide.reason}.`);
     }
 
     if (
@@ -136,11 +160,11 @@ export function buildRuleJustification(params: {
       tide.compatibility !== 'Ideal'
     ) {
       negativeReasons.push(
-        `Tendência da maré (${trendTxt}) incompatível com o funcionamento habitual do pico.`
+        `Tendência da maré (${trendTxt}) não favorece ${rule.shortName}.`
       );
     }
   } else {
-    negativeReasons.push('Dados de maré ausentes para este horário.');
+    negativeReasons.push('Sem dados de maré para este horário.');
   }
 
   // --- RELIABILITY ---
@@ -149,34 +173,42 @@ export function buildRuleJustification(params: {
     reliabilityNote =
       reliability.missingFields.length > 0
         ? `Baixa confiabilidade: faltam dados de ${reliability.missingFields.join(', ')}.`
-        : `Baixa confiabilidade: ${reliability.warnings[0] || 'dados estimados ou desatualizados.'}`;
+        : 'Baixa confiabilidade: previsão de longo prazo ou dados desatualizados.';
   } else if (reliability.level === 'media' && reliability.warnings.length > 0) {
-    reliabilityNote = `Confiabilidade moderada: ${reliability.warnings[0]}`;
+    reliabilityNote = 'Previsão de longo prazo — sujeita a mudanças.';
   }
 
   // --- HEADLINE ---
   let headline: string;
   if (reliability.level === 'baixa') {
-    headline = `${rule.shortName} — Dados insuficientes ou de baixa confiabilidade`;
+    headline = `${rule.shortName} — Dados insuficientes`;
   } else if (breakdown.rating === 'Excelente') {
-    headline = `${rule.shortName} — Condições excelentes (${breakdown.finalScore}/100)`;
+    headline = `${rule.shortName} — Mar clássico (${breakdown.finalScore}/100)`;
   } else if (breakdown.rating === 'Boa') {
-    headline = `${rule.shortName} — Boas condições para o surf (${breakdown.finalScore}/100)`;
+    headline = `${rule.shortName} — Boas ondas (${breakdown.finalScore}/100)`;
   } else if (breakdown.rating === 'Regular') {
-    headline = `${rule.shortName} — Condição regular / surfável (${breakdown.finalScore}/100)`;
+    headline = `${rule.shortName} — Dá pra surfar (${breakdown.finalScore}/100)`;
   } else {
-    headline = `${rule.shortName} — Condições desfavoráveis (${breakdown.finalScore}/100)`;
+    headline = `${rule.shortName} — Não está bom (${breakdown.finalScore}/100)`;
   }
 
-  // --- SUMMARY TEXT ---
+  // --- CRISP 1-LINE SURFER SUMMARY ---
   const summaryParts: string[] = [];
   if (criticalAlerts.length > 0) {
     summaryParts.push(criticalAlerts[0]);
-  } else if (positiveReasons.length > 0) {
-    summaryParts.push(positiveReasons.slice(0, 2).join(' '));
-  }
-  if (negativeReasons.length > 0 && criticalAlerts.length === 0) {
-    summaryParts.push(negativeReasons[0]);
+    if (wind.speedKmh !== null) {
+      summaryParts.push(
+        `Vento ${windTypeTxt} ${windForceTxt} (${wind.speedKmh} km/h).`
+      );
+    }
+  } else {
+    const hFmt =
+      swell.waveHeightM !== null
+        ? `${swell.waveHeightM.toFixed(1).replace('.', ',')}m`
+        : '--';
+    summaryParts.push(
+      `Ondas de ${hFmt} (${swell.powerLabel.toLowerCase()}) com swell de ${swellDirPt}, vento ${windTypeTxt} ${windForceTxt} (${wind.speedKmh ?? '--'} km/h).`
+    );
   }
   if (reliabilityNote) {
     summaryParts.push(reliabilityNote);

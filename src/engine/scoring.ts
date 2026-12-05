@@ -1,4 +1,4 @@
-import {clamp, linearRatio, roundTo} from './math.ts';
+import {cardinalToPtBr, clamp, linearRatio, roundTo} from './math.ts';
 import type {
   DataReliabilityReport,
   FactorScoreDetail,
@@ -144,7 +144,7 @@ export function calculateSurfScore(params: {
       const isGustBlocker =
         (isOpenBeach && wind.gustsKmh >= rule.wind.gustCriticalKmh) ||
         wind.gustsKmh >= rule.wind.gustCriticalKmh + 6;
-      const msg = `Rajadas fortes (${wind.gustsKmh} km/h) desorganizam a parede da onda e mexem o mar.`;
+      const msg = `Vento com rajadas fortes (${wind.gustsKmh} km/h) deixando o mar mexido.`;
       penalties.push({
         code: 'WIND_GUSTS_SEVERE',
         factor: 'vento',
@@ -180,7 +180,7 @@ export function calculateSurfScore(params: {
         (wind.speedKmh > rule.wind.idealMaxSpeedKmh &&
           currentStrength === 'Correnteza Forte'))
     ) {
-      const msg = `Vento ${wind.orientation.toLowerCase()} (${wind.speedKmh} km/h${wind.gustsKmh ? `, rajadas ${wind.gustsKmh} km/h` : ''}) e ${currentStrength.toLowerCase()} deixam ${rule.shortName} mexida.`;
+      const msg = `Vento ${wind.orientation.toLowerCase()} (${wind.speedKmh} km/h) e ${currentStrength.toLowerCase()} deixam o mar mexido em ${rule.shortName}.`;
       penalties.push({
         code: 'OPEN_BEACH_WIND_BLOCKER',
         factor: 'vento',
@@ -194,7 +194,7 @@ export function calculateSurfScore(params: {
       wind.orientation === 'Maral Forte' &&
       effSpeed > rule.wind.moderateMaxSpeedKmh
     ) {
-      const msg = `Vento maral forte (${wind.speedKmh} km/h ${wind.directionCardinal}) mexendo a formação das ondas.`;
+      const msg = `Vento maral forte (${wind.speedKmh} km/h) estragando a formação das ondas.`;
       penalties.push({
         code: 'STRONG_ONSHORE',
         factor: 'vento',
@@ -241,9 +241,9 @@ export function calculateSurfScore(params: {
         ? (swell.cleanSwellHeightM ?? swell.waveHeightM)
         : swell.waveHeightM;
 
-    // Penalize choppy / messy sea state (mar mexido por vaga de vento)
+    // Penalize choppy / messy sea state (mar mexido pelo vento)
     if (swell.seaState === 'Muito Mexido') {
-      const chopMsg = `Mar muito mexido (${Math.round(swell.chopRatio * 100)}% de vaga curta de vento), sem parede limpa para surfar.`;
+      const chopMsg = 'Mar muito mexido pelo vento, sem parede limpa para surfar.';
       penalties.push({
         code: 'SEA_VERY_CHOPPY',
         factor: 'ondulacao',
@@ -255,7 +255,7 @@ export function calculateSurfScore(params: {
       swellCritical = true;
       applyCap(38);
     } else if (swell.seaState === 'Mexido') {
-      const chopMsg = `Mar mexido por vagas curtas de vento (${Math.round(swell.chopRatio * 100)}% de chop), reduzindo a formação das ondas.`;
+      const chopMsg = 'Mar mexido pelo vento, prejudicando a formação das ondas.';
       penalties.push({
         code: 'SEA_CHOPPY',
         factor: 'ondulacao',
@@ -269,9 +269,10 @@ export function calculateSurfScore(params: {
     if (swell.heightClass === 'Insuficiente') {
       swellHeightRatio = linearRatio(h, 0.1, rule.swell.minSurfableHeightM) * 0.28;
       swellCritical = true;
+      const swellPt = cardinalToPtBr(swell.directionCardinal);
       const msg = swell.isShadowedByCoast
-        ? `Ondulação bloqueada pela geometria costeira (${h.toFixed(1).replace('.', ',')}m na arrebentação).`
-        : `Ondulação insuficiente (${h.toFixed(1).replace('.', ',')}m) para formar ondas surfáveis em ${rule.shortName}.`;
+        ? `Swell de ${swellPt} não entra bem em ${rule.shortName} — ondas muito pequenas (${h.toFixed(1).replace('.', ',')}m).`
+        : `Mar muito pequeno (${h.toFixed(1).replace('.', ',')}m), sem força para surfar em ${rule.shortName}.`;
       penalties.push({
         code: 'SWELL_INSUFFICIENT',
         factor: 'ondulacao',
@@ -316,11 +317,12 @@ export function calculateSurfScore(params: {
       swellDirRatio = 0.68;
     } else {
       swellDirRatio = 0.22;
+      const swellPt = cardinalToPtBr(swell.directionCardinal);
       penalties.push({
         code: 'SWELL_UNFAVORABLE_DIR',
         factor: 'ondulacao',
         pointsDeducted: 8,
-        reason: `Direção da ondulação (${swell.directionCardinal} / ${swell.directionDeg}°) desfavorável para ${rule.shortName}.`,
+        reason: `Swell de ${swellPt} não favorece ${rule.shortName}.`,
         isCriticalBlocker: false,
       });
       if (swell.isShadowedByCoast) {

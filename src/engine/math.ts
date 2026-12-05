@@ -81,6 +81,29 @@ export function degToCardinal(deg: number | null | undefined): string {
   return directions[idx];
 }
 
+/** Convert cardinal abbreviation (e.g. "NNE", "ENE") into natural Portuguese compass label. */
+export function cardinalToPtBr(cardinal: string): string {
+  const map: Record<string, string> = {
+    N: 'Norte',
+    NNE: 'Norte-Nordeste',
+    NE: 'Nordeste',
+    ENE: 'Leste-Nordeste',
+    E: 'Leste',
+    ESE: 'Leste-Sudeste',
+    SE: 'Sudeste',
+    SSE: 'Sul-Sudeste',
+    S: 'Sul',
+    SSW: 'Sul-Sudoeste',
+    SW: 'Sudoeste',
+    WSW: 'Oeste-Sudoeste',
+    W: 'Oeste',
+    WNW: 'Oeste-Noroeste',
+    NW: 'Noroeste',
+    NNW: 'Norte-Noroeste',
+  };
+  return map[cardinal] || cardinal;
+}
+
 /** Linear interpolation clamped to [0, 1]. */
 export function linearRatio(value: number, min: number, max: number): number {
   if (max === min) return value >= max ? 1 : 0;

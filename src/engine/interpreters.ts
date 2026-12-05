@@ -551,29 +551,27 @@ export function interpretTide(
 
   if (isCriticalHigh) {
     compatibility = 'Incompatível';
-    reason = `Maré cheia (${fmtHeight}, ${trendLabel}) acima do limite de funcionamento de ${rule.shortName} (máx. ${rule.tide.acceptableMaxM.toFixed(1).replace('.', ',')}m)`;
+    reason = `Maré cheia demais para ${rule.shortName} (${fmtHeight}, ${trendLabel})`;
   } else if (isCriticalLow) {
     compatibility = 'Incompatível';
-    reason = `Maré muito seca (${fmtHeight}, ${trendLabel}) abaixo do limite mínimo de funcionamento de ${rule.shortName}`;
+    reason = `Maré seca demais para ${rule.shortName} (${fmtHeight}, ${trendLabel})`;
   } else if (height >= rule.tide.idealMinM && height <= rule.tide.idealMaxM) {
     compatibility = 'Ideal';
-    reason = isTrendFavorable
-      ? `Maré dentro da janela ideal em ${rule.shortName} (${fmtHeight}, ${trendLabel})`
-      : `Altura de maré ideal em ${rule.shortName} (${fmtHeight}, ${trendLabel})`;
+    reason = `Maré boa para ${rule.shortName} (${fmtHeight}, ${trendLabel})`;
   } else if (
     height >= rule.tide.acceptableMinM &&
     height <= rule.tide.acceptableMaxM
   ) {
     compatibility = isTrendUnfavorable ? 'Desfavorável' : 'Aceitável';
     reason = isTrendUnfavorable
-      ? `Maré no limite de ${rule.shortName} (${fmtHeight}) com tendência ${trendLabel} desfavorável`
-      : `Maré aceitável para ${rule.shortName} (${fmtHeight}, ${trendLabel})`;
+      ? `Maré no limite em ${rule.shortName} (${fmtHeight}, ${trendLabel})`
+      : `Maré razoável para ${rule.shortName} (${fmtHeight}, ${trendLabel})`;
   } else {
     compatibility = 'Desfavorável';
     reason =
       height > rule.tide.acceptableMaxM
-        ? `Maré acima da janela ideal de ${rule.shortName} (${fmtHeight}, ${trendLabel})`
-        : `Maré abaixo da janela ideal de ${rule.shortName} (${fmtHeight}, ${trendLabel})`;
+        ? `Maré alta para ${rule.shortName} (${fmtHeight}, ${trendLabel})`
+        : `Maré baixa para ${rule.shortName} (${fmtHeight}, ${trendLabel})`;
   }
 
   return {

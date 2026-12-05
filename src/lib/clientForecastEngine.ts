@@ -1029,15 +1029,22 @@ let northAtlanticClientCache: {
   expiresAtMs: number;
 } | null = null;
 
-async function fetchNorthAtlantic30dClient(): Promise<any> {
+async function fetchNorthAtlantic30dClient(forceRefresh = false): Promise<any> {
   const now = Date.now();
-  if (northAtlanticClientCache && now < northAtlanticClientCache.expiresAtMs) {
+  if (
+    !forceRefresh &&
+    northAtlanticClientCache &&
+    now < northAtlanticClientCache.expiresAtMs
+  ) {
     return northAtlanticClientCache.data;
   }
   try {
     const url =
       'https://ensemble-api.open-meteo.com/v1/ensemble?latitude=15.0&longitude=-48.0&hourly=wind_speed_10m,wind_direction_10m&models=gfs_seamless&timezone=America%2FFortaleza&forecast_days=30';
-    const res = await fetch(url, {headers: {Accept: 'application/json'}});
+    const res = await fetch(url, {
+      headers: {Accept: 'application/json'},
+      cache: forceRefresh ? 'no-store' : 'default',
+    });
     if (res.ok) {
       const json = await res.json();
       northAtlanticClientCache = {
@@ -1078,9 +1085,14 @@ function build30DayHourlyTimeline(baseTimes: string[]): string[] {
  * Used automatically when deployed as a static site (e.g. GitHub Pages) where `/api/*` backend routes do not exist.
  */
 export async function fetchClientDirectSpotForecast(
-  spotId: string
+  spotId: string,
+  forceRefresh = false
 ): Promise<SpotForecastResponse> {
   const spot = getFortalezaSpotById(spotId) || FORTALEZA_SPOTS[0];
+  const fetchOpts: RequestInit = {
+    headers: {Accept: 'application/json'},
+    cache: forceRefresh ? 'no-store' : 'default',
+  };
 
   const marineBestUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${spot.marineLat}&longitude=${spot.marineLon}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,secondary_swell_wave_height,secondary_swell_wave_direction,secondary_swell_wave_period,wind_wave_height,wind_wave_direction,wind_wave_period,sea_level_height_msl,ocean_current_velocity,sea_surface_temperature&timezone=America%2FFortaleza&forecast_days=16`;
   const marineGfsUrl = `https://marine-api.open-meteo.com/v1/marine?latitude=${spot.marineLat}&longitude=${spot.marineLon}&hourly=wave_height,wave_direction,wave_period,swell_wave_height,swell_wave_direction,swell_wave_period,secondary_swell_wave_height,secondary_swell_wave_direction,secondary_swell_wave_period,wind_wave_height,wind_wave_direction,wind_wave_period&models=ncep_gfswave025&timezone=America%2FFortaleza&forecast_days=16`;
@@ -1094,15 +1106,11 @@ export async function fetchClientDirectSpotForecast(
     ensFortalezaRes,
     ensNorthAtlanticJson,
   ] = await Promise.all([
-    fetch(marineBestUrl, {headers: {Accept: 'application/json'}}),
-    fetch(marineGfsUrl, {headers: {Accept: 'application/json'}}).catch(
-      () => null
-    ),
-    fetch(weatherUrl, {headers: {Accept: 'application/json'}}),
-    fetch(ensembleFortaleza30dUrl, {headers: {Accept: 'application/json'}}).catch(
-      () => null
-    ),
-    fetchNorthAtlantic30dClient(),
+    fetch(marineBestUrl, fetchOpts),
+    fetch(marineGfsUrl, fetchOpts).catch(() => null),
+    fetch(weatherUrl, fetchOpts),
+    fetch(ensembleFortaleza30dUrl, fetchOpts).catch(() => null),
+    fetchNorthAtlantic30dClient(forceRefresh),
   ]);
 
   if (!marineBestRes.ok || !weatherRes.ok) {
@@ -1470,12 +1478,16 @@ export async function fetchClientDirectSpotForecast(
   };
 }
 
-export async function fetchClientDirectOverview(): Promise<{
+export async function fetchClientDirectOverview(
+  forceRefresh = false
+): Promise<{
   fetchedAt: string;
   forecasts: SpotForecastResponse[];
 }> {
   const results = await Promise.all(
-    FORTALEZA_SPOTS.map((spot) => fetchClientDirectSpotForecast(spot.id))
+    FORTALEZA_SPOTS.map((spot) =>
+      fetchClientDirectSpotForecast(spot.id, forceRefresh)
+    )
   );
   return {
     fetchedAt: results[0]?.fetchedAt || new Date().toISOString(),

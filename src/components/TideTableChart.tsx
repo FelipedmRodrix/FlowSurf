@@ -411,7 +411,10 @@ export const TideTableChart: React.FC<TideTableChartProps> = ({
       </div>
 
       {/* Minimalist Oceanographic Tide Chart Canvas */}
-      <div className="rounded-lg overflow-hidden border border-[#dcd3c2] dark:border-zinc-800 bg-[#1e242b] select-none">
+      <div
+        data-no-ptr="true"
+        className="rounded-lg overflow-hidden border border-[#dcd3c2] dark:border-zinc-800 bg-[#1e242b] select-none"
+      >
         {/* Top Metadata & Legend Bar inside Chart */}
         <div className="bg-[#f0eae0] dark:bg-[#1a1c20] text-zinc-800 dark:text-zinc-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs border-b border-[#dcd3c2] dark:border-zinc-800">
           <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100">

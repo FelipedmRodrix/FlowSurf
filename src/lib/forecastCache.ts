@@ -55,6 +55,21 @@ function prunePastDays(response: SpotForecastResponse): SpotForecastResponse {
   };
 }
 
+export function clearForecastLocalCache(): void {
+  try {
+    Object.keys(localStorage).forEach((key) => {
+      if (
+        key.startsWith(STORAGE_PREFIX) ||
+        key === OVERVIEW_STORAGE_KEY
+      ) {
+        localStorage.removeItem(key);
+      }
+    });
+  } catch {
+    // ignore
+  }
+}
+
 export function saveForecastToLocalCache(
   spotId: string,
   data: SpotForecastResponse
@@ -171,7 +186,9 @@ export async function fetchSpotForecastSmart(
       const url = `./api/forecast/${encodeURIComponent(spotId)}${
         forceRefresh ? '?refresh=true' : ''
       }`;
-      const res = await fetch(url);
+      const res = await fetch(url, {
+        cache: forceRefresh ? 'no-store' : 'default',
+      });
       const contentType = res.headers.get('content-type') || '';
       if (!res.ok || !contentType.includes('application/json')) {
         backendApiUnavailable = true;
@@ -198,7 +215,7 @@ export async function fetchSpotForecastSmart(
   // Direct browser calculation from Open-Meteo Marine + Weather + 30d GFS APIs (works on GitHub Pages and static hosts)
   try {
     const directData = prunePastDays(
-      await fetchClientDirectSpotForecast(spotId)
+      await fetchClientDirectSpotForecast(spotId, forceRefresh)
     );
     saveForecastToLocalCache(spotId, directData);
     return {
@@ -244,7 +261,8 @@ export async function fetchOverviewSmart(
   if (!shouldUseDirectBrowserEngine()) {
     try {
       const res = await fetch(
-        `./api/forecasts/overview${forceRefresh ? '?refresh=true' : ''}`
+        `./api/forecasts/overview${forceRefresh ? '?refresh=true' : ''}`,
+        {cache: forceRefresh ? 'no-store' : 'default'}
       );
       const contentType = res.headers.get('content-type') || '';
       if (!res.ok || !contentType.includes('application/json')) {
@@ -271,7 +289,7 @@ export async function fetchOverviewSmart(
 
   // Static host fallback (GitHub Pages): fetch and compute all 5 Fortaleza spots directly in the browser
   try {
-    const direct = await fetchClientDirectOverview();
+    const direct = await fetchClientDirectOverview(forceRefresh);
     const cleaned = direct.forecasts.map(prunePastDays);
     saveOverviewToLocalCache(cleaned);
     return {

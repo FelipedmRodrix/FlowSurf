@@ -8,6 +8,10 @@
     --font-mono: 'JetBrains Mono', monospace;
   }
 
+  html, body {
+    overscroll-behavior-y: contain;
+  }
+
   body {
     font-family: var(--font-sans);
     overflow-x: hidden;

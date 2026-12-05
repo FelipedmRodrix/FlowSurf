@@ -17,6 +17,7 @@ import {
   Navigation,
   ChevronLeft,
   ChevronRight,
+  RefreshCw,
 } from 'lucide-react';
 import {FORTALEZA_SPOTS} from './data/fortalezaSpots.ts';
 import {cardinalToPtBr} from './engine/math.ts';
@@ -27,6 +28,7 @@ import type {
   SpotForecastResponse,
 } from './types/surf.ts';
 import {
+  clearForecastLocalCache,
   fetchOverviewSmart,
   fetchSpotForecastSmart,
   formatTimestampPtBr,
@@ -36,6 +38,7 @@ import {
   toggleFavoriteSpotId,
 } from './lib/forecastCache.ts';
 import {useOnlineStatus} from './hooks/useOnlineStatus.ts';
+import {usePullToRefresh} from './hooks/usePullToRefresh.ts';
 import {PWAInstallButton} from './components/PWAInstallButton.tsx';
 import {
   DayForecastSection,
@@ -241,6 +244,63 @@ export default function App() {
     return () => window.clearInterval(intervalId);
   }, [selectedSpotId, isOnline, loadForecastData]);
 
+  // Full real reload triggered by pulling the page down from the top (Pull-to-Refresh)
+  const handlePullToRefresh = useCallback(async () => {
+    if (!navigator.onLine) {
+      await loadForecastData(selectedSpotId, false);
+      return;
+    }
+
+    // 1. Clear local forecast storage and runtime Open-Meteo/API HTTP caches
+    clearForecastLocalCache();
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(
+          keys
+            .filter(
+              (k) =>
+                k.includes('openmeteo') ||
+                k.includes('api-cache') ||
+                k.includes('flowsurf')
+            )
+            .map((k) => caches.delete(k))
+        );
+      }
+    } catch {
+      // ignore cache API errors
+    }
+
+    // 2. Check for any new PWA app version deployed on Cloudflare Pages
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          await reg.update();
+          if (reg.waiting || reg.installing) {
+            window.location.reload();
+            return;
+          }
+        }
+      }
+    } catch {
+      // ignore SW update check errors
+    }
+
+    // 3. Perform a full real page & data refresh
+    const nowH = new Date(Date.now() - 3 * 3600 * 1000).getUTCHours();
+    if (selectedDayIndex === 0) {
+      setSelectedHomeHour(nowH >= 5 && nowH <= 18 ? nowH : 6);
+    }
+    await loadForecastData(selectedSpotId, true);
+  }, [selectedSpotId, selectedDayIndex, loadForecastData]);
+
+  const {pullDistance, isPulling, isRefreshing, isReadyToRefresh} =
+    usePullToRefresh({
+      onRefresh: handlePullToRefresh,
+      enabled: !modalHour,
+    });
+
   const handleSelectSpot = (
     spotId: string,
     navigateToForecast = false,
@@ -377,6 +437,37 @@ export default function App() {
         </div>
       </header>
 
+      {/* Pull-to-Refresh Indicator (expands smoothly when pulling down from top of screen) */}
+      <div
+        aria-live="polite"
+        style={{
+          height: isRefreshing ? 48 : pullDistance,
+          transition: isPulling ? 'none' : 'height 220ms ease-out',
+        }}
+        className="overflow-hidden bg-[#ebe4d8] dark:bg-[#1b1d21] border-b border-[#ded6c6]/70 dark:border-zinc-800/70 flex items-center justify-center"
+      >
+        {(pullDistance > 8 || isRefreshing) && (
+          <div className="flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 select-none">
+            <RefreshCw
+              className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                isRefreshing
+                  ? 'animate-spin text-zinc-900 dark:text-white'
+                  : isReadyToRefresh
+                    ? 'rotate-180 text-zinc-900 dark:text-white'
+                    : 'text-zinc-500 dark:text-zinc-400'
+              }`}
+            />
+            <span>
+              {isRefreshing
+                ? 'Atualizando previsão em tempo real...'
+                : isReadyToRefresh
+                  ? 'Solte para atualizar tudo'
+                  : 'Puxe para atualizar'}
+            </span>
+          </div>
+        )}
+      </div>
+
       {/* Sub-header Workspace Toolbar: Cache Status, Last Update Timestamp & Single Icon Theme Toggle */}
       <div className="bg-[#ebe4d8] dark:bg-[#1b1d21] border-b border-[#ded6c6] dark:border-zinc-800 px-4 sm:px-6 py-2">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
@@ -498,6 +589,7 @@ export default function App() {
             {/* Draggable Horizontal Date Track */}
             <div
               ref={dateFilterScrollRef}
+              data-no-ptr="true"
               onScroll={updateDateScrollArrows}
               onMouseDown={handleDateStripMouseDown}
               onMouseMove={handleDateStripMouseMove}

@@ -66,6 +66,10 @@ export default function App() {
     getLastSelectedSpotId()
   );
   const [selectedDayIndex, setSelectedDayIndex] = useState<number>(0);
+  const [selectedHomeHour, setSelectedHomeHour] = useState<number>(() => {
+    const nowH = new Date(Date.now() - 3 * 3600 * 1000).getUTCHours();
+    return nowH >= 5 && nowH <= 18 ? nowH : 6;
+  });
   const [showAllDaysStacked, setShowAllDaysStacked] = useState<boolean>(false);
 
   const [spotForecast, setSpotForecast] =
@@ -95,7 +99,6 @@ export default function App() {
 
   const {isOnline} = useOnlineStatus();
   const isInitialPageLoadRef = useRef<boolean>(true);
-  const detailedSectionRef = useRef<HTMLDivElement | null>(null);
 
   // Refs & state for horizontal drag-to-scroll and Left/Right arrow buttons on the 30-day date filter
   const dateFilterScrollRef = useRef<HTMLDivElement | null>(null);
@@ -281,23 +284,43 @@ export default function App() {
     };
   });
 
-  // Rank beaches for the selected date from best quality score to lowest
+  // Rank beaches for the selected date from best score to lowest
   const rankedSpotsForSelectedDate = [...spotsOnSelectedDate].sort(
     (a, b) =>
-      (b.summary?.overallQualityScore || 0) -
-      (a.summary?.overallQualityScore || 0)
+      (b.summary?.score100 ?? (b.summary?.overallQualityScore || 0) * 10) -
+      (a.summary?.score100 ?? (a.summary?.overallQualityScore || 0) * 10)
   );
 
   const bestBeachOnSelectedDate = rankedSpotsForSelectedDate[0];
-  const allBeachesLowQualityOnSelectedDate =
-    rankedSpotsForSelectedDate.length > 0 &&
-    rankedSpotsForSelectedDate.every(
-      (item) => !item.summary || item.summary.isLowQualityDay
-    );
-
-  const goodBeachesOnSelectedDate = rankedSpotsForSelectedDate.filter(
-    (item) => item.summary && !item.summary.isLowQualityDay
+  const hasRecommendedBeachOnSelectedDate = Boolean(
+    bestBeachOnSelectedDate?.summary &&
+      !bestBeachOnSelectedDate.summary.isLowQualityDay
   );
+
+  const currentFortalezaHour = new Date(
+    Date.now() - 3 * 3600 * 1000
+  ).getUTCHours();
+  const homeHourOptions = (() => {
+    const base = [6, 8, 10, 12, 14, 16];
+    if (
+      safeDayIndex === 0 &&
+      currentFortalezaHour >= 5 &&
+      currentFortalezaHour <= 18 &&
+      !base.includes(currentFortalezaHour)
+    ) {
+      return [...base, currentFortalezaHour].sort((a, b) => a - b);
+    }
+    return base;
+  })();
+
+  const selectedSpotEntry =
+    spotsOnSelectedDate.find((item) => item.spot.id === currentSpot.id) ||
+    spotsOnSelectedDate[0];
+  const selectedSpotDay = selectedSpotEntry?.day || activeDay;
+  const selectedSpotHourData: HourlyForecast | undefined =
+    selectedSpotDay?.hours.find((h) => h.hour === selectedHomeHour) ||
+    selectedSpotDay?.hours.find((h) => h.hour === 6) ||
+    selectedSpotDay?.hours[0];
 
   return (
     <div className="min-h-screen bg-[#f2ede4] dark:bg-[#18191c] text-zinc-900 dark:text-zinc-100 pb-24 md:pb-12 flex flex-col transition-colors duration-150">
@@ -435,56 +458,23 @@ export default function App() {
           </div>
         )}
 
-        {/* 30-DAY DATE FILTER STRIP with Coastal Swell Power Colors, Drag-to-Scroll and Left/Right Arrow Buttons */}
+        {/* 1. SELETOR DE DATA (compacto e limpo) */}
         <section
-          aria-label="Filtro por data para os próximos 30 dias colorido pela potência do swell na costa"
+          aria-label="Selecionar data da previsão"
           className="space-y-2"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
-              Radar de Swell na Costa — Próximos {referenceDays.length || 30}{' '}
-              Dias (Arraste para o lado ou use as setas)
-            </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              Data
+            </span>
             {activeDay && (
               <span className="text-xs font-mono text-zinc-600 dark:text-zinc-400">
-                Exibindo:{' '}
                 <strong className="text-zinc-900 dark:text-zinc-100 font-semibold">
-                  {activeDay.summary.dayOfWeekFull} (
-                  {activeDay.summary.dateFormatted})
+                  {activeDay.summary.dayOfWeekFull} ·{' '}
+                  {activeDay.summary.dateFormatted}
                 </strong>
               </span>
             )}
-          </div>
-
-          {/* Minimalist Unboxed 6-Color Coastal Swell Power Legend */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-zinc-600 dark:text-zinc-400">
-            <span className="font-medium text-zinc-500 dark:text-zinc-400">
-              Potência na costa:
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-sky-600 dark:bg-sky-500 shrink-0" />
-              <span>Azul: Mar Baixo</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-white border border-zinc-400 shrink-0" />
-              <span>Branca: Fraco / Subindo</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
-              <span>Amarelo: Já Tem Onda</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" />
-              <span>Laranja: Swell na Costa</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-red-600 shrink-0" />
-              <span>Vermelho: Mar Gigante</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-purple-600 shrink-0" />
-              <span>Roxo: Swell Épico</span>
-            </span>
           </div>
 
           <div className="relative flex items-center gap-2">
@@ -686,6 +676,13 @@ export default function App() {
                       }
                       setSelectedDayIndex(idx);
                       setShowAllDaysStacked(false);
+                      setSelectedHomeHour(
+                        idx === 0 &&
+                          currentFortalezaHour >= 5 &&
+                          currentFortalezaHour <= 18
+                          ? currentFortalezaHour
+                          : 6
+                      );
                     }}
                     className={`min-h-[52px] px-3.5 py-2 rounded-lg border text-left transition-colors shrink-0 flex flex-col justify-center ${
                       isDraggingDates ? 'cursor-grabbing' : 'cursor-pointer'
@@ -729,463 +726,274 @@ export default function App() {
           </div>
         </section>
 
-        {/* TAB 1: INÍCIO — Clear Daily Surf Summary + Smart Hourly Ranking Engine + Each Beach */}
+        {/* TAB 1: INÍCIO — Minimalista e direto: Data (acima) -> Pico -> Condições do Pico -> Tábua da Maré */}
         {activeTab === 'inicio' && (
-          <div className="space-y-6">
-            {/* 0. MOTOR INTELIGENTE: MELHOR PICO DO MOMENTO & RANKING HORÁRIO AUTOMÁTICO */}
-            {overviewForecasts.length > 0 && (
-              <SmartSurfRankingPanel
-                spots={FORTALEZA_SPOTS}
-                overviewForecasts={overviewForecasts}
-                selectedDayIndex={safeDayIndex}
-                selectedSpotId={selectedSpotId}
-                onSelectSpot={(id) => {
-                  setSelectedSpotId(id);
-                  setLastSelectedSpotId(id);
-                  if (detailedSectionRef.current) {
-                    detailedSectionRef.current.scrollIntoView({
-                      behavior: 'smooth',
-                      block: 'start',
-                    });
-                  }
-                }}
-              />
-            )}
-
-            {/* 1. RESUMO DO SURF NO DIA SELECIONADO */}
-            <section className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-5 sm:p-6 space-y-5">
-              {isLoading && overviewForecasts.length === 0 ? (
-                <div className="py-8 text-center text-sm text-zinc-600 dark:text-zinc-400">
-                  Carregando resumo das praias de Fortaleza...
-                </div>
-              ) : allBeachesLowQualityOnSelectedDate ? (
-                /* Low Quality Surf Alert Banner when no beach has good surf on the selected day */
-                <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-5">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-zinc-500 dark:text-zinc-400">
-                      <span>
-                        Resumo do Dia ·{' '}
-                        {activeDay?.summary.dayOfWeekFull || 'Hoje'} (
-                        {activeDay?.summary.dateFormatted})
-                      </span>
-                      <span>·</span>
-                      <span className="font-medium text-zinc-700 dark:text-zinc-300">
-                        Baixa Qualidade para o Surf
-                      </span>
-                    </div>
-                    <h1 className="text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
-                      Condições de baixa qualidade para o surf neste dia em
-                      Fortaleza
-                    </h1>
-                    <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed max-w-3xl">
-                      {bestBeachOnSelectedDate?.summary?.spotFitDiagnosis ||
-                        'Vento forte, maré desfavorável ou pouca potência de onda prejudicam a formação nas praias de Fortaleza hoje.'}{' '}
-                      Se quiser cair na água mesmo assim, a opção menos afetada
-                      é <strong>{bestBeachOnSelectedDate?.spot.name}</strong>{' '}
-                      entre{' '}
-                      <strong>
-                        {bestBeachOnSelectedDate?.summary?.bestTimeWindow}
-                      </strong>
-                      .
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                /* Clean Daily Recommendation Summary Card */
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                  <div className="space-y-1.5 max-w-3xl">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400">
-                        Resumo do Surf no Dia ·{' '}
-                        {activeDay?.summary.dayOfWeekFull} (
-                        {activeDay?.summary.dateFormatted})
-                      </span>
-                      {bestBeachOnSelectedDate?.summary && (
-                        <span
-                          className={`text-xs font-medium px-2.5 py-0.5 rounded-md border ${getConditionBadgeStyle(
-                            bestBeachOnSelectedDate.summary.overallCondition
-                          )}`}
-                        >
-                          Condição{' '}
-                          {bestBeachOnSelectedDate.summary.overallCondition}
-                        </span>
-                      )}
-                    </div>
-
-                    <h1 className="text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
-                      Melhor opção para{' '}
-                      {safeDayIndex === 0
-                        ? 'hoje'
-                        : safeDayIndex === 1
-                          ? 'amanhã'
-                          : activeDay?.summary.dateFormatted}
-                      :{' '}
-                      <span className="underline decoration-zinc-400 dark:decoration-zinc-500 underline-offset-4">
-                        {bestBeachOnSelectedDate?.spot.name}
-                      </span>
-                    </h1>
-
-                    <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
-                      {bestBeachOnSelectedDate?.summary?.spotFitDiagnosis}
-                      {goodBeachesOnSelectedDate.length > 1 && (
-                        <>
-                          {' '}
-                          Outras praias que funcionam bem neste dia:{' '}
-                          <strong className="text-zinc-900 dark:text-zinc-100">
-                            {goodBeachesOnSelectedDate
-                              .slice(1)
-                              .map((item) => item.spot.name)
-                              .join(', ')}
-                          </strong>
-                          .
-                        </>
-                      )}
-                    </p>
-                  </div>
-
-                  {/* Highlighted Best Session Windows for the Best Spot on Selected Day */}
-                  {bestBeachOnSelectedDate?.summary && (
-                    <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
-                      {bestBeachOnSelectedDate.summary.sessionWindows.map(
-                        (win, i) => (
-                          <div
-                            key={`${win.periodLabel}-${i}`}
-                            className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 px-4 py-3"
-                          >
-                            <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                              {bestBeachOnSelectedDate.spot.shortName} ·{' '}
-                              {win.periodLabel}
-                            </div>
-                            <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-0.5">
-                              {win.timeRangeLabel}
-                            </div>
-                            <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono mt-0.5">
-                              Maré{' '}
-                              {win.tideHeight.toFixed(1).replace('.', ',')}m (
-                              {win.tideState})
-                            </div>
-                          </div>
-                        )
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* The 4 Core Surfer Metrics Summary Bar for the Selected Day */}
-              {bestBeachOnSelectedDate?.summary && (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-4 border-t border-[#ded6c6] dark:border-zinc-800">
-                  <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
-                    <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Maré no Dia
-                    </div>
-                    <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1">
-                      {bestBeachOnSelectedDate.summary.tideSummary}
-                    </div>
-                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                      Ciclo semidiurno (2 cheias / 2 secas)
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
-                    <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Vento no Dia
-                    </div>
-                    <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1">
-                      {bestBeachOnSelectedDate.summary.predominantWindStrength}{' '}
-                      (Mín {bestBeachOnSelectedDate.summary.minWindSpeed} km/h)
-                    </div>
-                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                      {bestBeachOnSelectedDate.summary.predominantCurrent}
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
-                    <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Potência da Onda
-                    </div>
-                    <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1">
-                      {
-                        bestBeachOnSelectedDate.summary
-                          .predominantWavePowerLabel
-                      }{' '}
-                      ({bestBeachOnSelectedDate.summary.predominantWaveEnergyKj}{' '}
-                      kJ)
-                    </div>
-                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono mt-0.5">
-                      Ondas de{' '}
-                      {bestBeachOnSelectedDate.summary.predominantWaveHeight
-                        .toFixed(1)
-                        .replace('.', ',')}
-                      m
-                    </div>
-                  </div>
-
-                  <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
-                    <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Direção do Swell
-                    </div>
-                    <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1 flex items-center gap-1.5">
-                      <span>
-                        {
-                          bestBeachOnSelectedDate.summary
-                            .predominantSwellDirection
-                        }{' '}
-                        ({bestBeachOnSelectedDate.summary.predominantPeriod}s)
-                      </span>
-                      <Navigation
-                        className="w-3.5 h-3.5 text-zinc-600 dark:text-zinc-400"
-                        style={{
-                          transform: `rotate(${
-                            bestBeachOnSelectedDate.summary
-                              .predominantSwellDirectionDeg + 180
-                          }deg)`,
-                        }}
-                      />
-                    </div>
-                    <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono mt-0.5">
-                      Pico de período:{' '}
-                      {bestBeachOnSelectedDate.summary.bestSwellPeriod}s
-                    </div>
-                  </div>
-                </div>
-              )}
-            </section>
-
-            {/* INTERACTIVE TIDE TABLE CHART FOR THE SELECTED DAY */}
-            {activeDay && (
-              <TideTableChart
-                day={activeDay}
-                prevDay={
-                  safeDayIndex > 0 ? referenceDays[safeDayIndex - 1] : undefined
-                }
-                nextDay={
-                  safeDayIndex + 1 < referenceDays.length
-                    ? referenceDays[safeDayIndex + 1]
-                    : undefined
-                }
-              />
-            )}
-
-            {/* 2. CADA PRAIA DE FORTALEZA COM SUA CONDIÇÃO E MELHORES HORÁRIOS NAQUELE DIA */}
-            <section className="space-y-3.5">
+          <div className="space-y-5">
+            {/* 2. SELETOR DE PICO */}
+            <section aria-label="Selecionar pico de surf" className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-lg sm:text-xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
-                    Condição e Melhor Horário por Praia em{' '}
-                    {activeDay?.summary.dateFormatted || 'Fortaleza'} (
-                    {activeDay?.summary.dayOfWeekFull})
-                  </h2>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Comparativo técnico de maré, vento, energia de onda e
-                    direção de swell por praia (sessão da manhã e fim de tarde)
-                  </p>
-                </div>
+                <span className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  Pico
+                </span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                  {hasRecommendedBeachOnSelectedDate && bestBeachOnSelectedDate
+                    ? `Melhor opção no dia: ${bestBeachOnSelectedDate.spot.shortName} (${bestBeachOnSelectedDate.summary?.score100 ?? '--'}/100)`
+                    : 'Sem condição ideal no dia'}
+                </span>
               </div>
 
-              <div className="grid grid-cols-1 gap-3.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                 {spotsOnSelectedDate.map(({spot, summary}) => {
-                  const isSelectedSpot = spot.id === selectedSpotId;
-                  const isFav = favoriteIds.includes(spot.id);
-                  const isBestOfTheDay =
-                    bestBeachOnSelectedDate?.spot.id === spot.id &&
-                    summary &&
-                    !summary.isLowQualityDay;
+                  const isSelected = spot.id === currentSpot.id;
+                  const score =
+                    summary?.score100 ??
+                    (summary ? Math.round(summary.overallQualityScore * 10) : null);
+                  const isBest =
+                    hasRecommendedBeachOnSelectedDate &&
+                    bestBeachOnSelectedDate?.spot.id === spot.id;
 
                   return (
-                    <div
+                    <button
                       key={spot.id}
-                      className={`rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border p-5 transition-colors ${
-                        isBestOfTheDay
-                          ? 'border-zinc-900 dark:border-zinc-400'
-                          : isSelectedSpot
-                            ? 'border-zinc-600 dark:border-zinc-500'
-                            : 'border-[#ded6c6] dark:border-zinc-800'
+                      type="button"
+                      onClick={() => handleSelectSpot(spot.id, false, true)}
+                      className={`min-h-[48px] px-3 py-2 rounded-xl border text-left transition-colors cursor-pointer flex items-center justify-between gap-2 ${
+                        isSelected
+                          ? 'bg-zinc-900 text-[#faf7f2] border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100'
+                          : 'bg-[#faf7f2] dark:bg-[#22252a] border-[#ded6c6] dark:border-zinc-800 text-zinc-900 dark:text-zinc-100 hover:bg-[#ebe4d8] dark:hover:bg-zinc-800'
                       }`}
                     >
-                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                        {/* Left: Beach Name, Condition Badge, Rule Fit & Diagnosis */}
-                        <div className="space-y-1.5 flex-1">
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            <h3 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-                              {spot.name}
-                            </h3>
-
-                            {summary && (
-                              <span
-                                className={`text-xs font-medium px-2.5 py-0.5 rounded-md border ${getConditionBadgeStyle(
-                                  summary.overallCondition
-                                )}`}
-                              >
-                                {summary.overallCondition === 'Baixa Qualidade'
-                                  ? 'Baixa Qualidade para o Surf'
-                                  : summary.overallCondition}
-                                {summary.score100 !== undefined
-                                  ? ` · ${summary.score100}/100`
-                                  : ''}
-                              </span>
-                            )}
-
-                            {isBestOfTheDay && (
-                              <span className="text-xs font-mono text-zinc-600 dark:text-zinc-300">
-                                · Melhor Pico do Dia
-                              </span>
-                            )}
-
-                            <button
-                              onClick={(e) => handleToggleFavorite(spot.id, e)}
-                              className="ml-auto lg:ml-0 p-1 rounded-md text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
-                              title="Favoritar pico"
-                            >
-                              <Star
-                                className={`w-4 h-4 ${
-                                  isFav
-                                    ? 'fill-zinc-900 text-zinc-900 dark:fill-zinc-100 dark:text-zinc-100'
-                                    : 'text-zinc-400'
-                                }`}
-                              />
-                            </button>
-                          </div>
-
-                          {/* Exact rule for this spot */}
-                          <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                            Onde encaixa melhor: {spot.fitRuleSummary}
-                          </div>
-
-                          {/* Diagnosis for the selected date */}
-                          {summary && (
-                            <p className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">
-                              {summary.spotFitDiagnosis}
-                            </p>
-                          )}
+                      <div className="min-w-0">
+                        <div className="text-xs sm:text-sm font-semibold truncate">
+                          {spot.shortName}
                         </div>
-
-                        {/* Middle/Right: Morning & Afternoon Best Time Windows on this Day */}
-                        {summary && (
-                          <div className="flex flex-wrap sm:flex-nowrap items-stretch gap-2.5 shrink-0">
-                            {summary.sessionWindows.map((win, idx) => (
-                              <div
-                                key={`${spot.id}-${win.periodLabel}-${idx}`}
-                                className="rounded-lg px-4 py-2.5 border min-w-[180px] flex flex-col justify-between bg-[#f2ede4] dark:bg-[#1a1c20] border-[#dcd3c2] dark:border-zinc-800"
-                              >
-                                <div className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                                  {summary.maxWaveHeight < 0.5
-                                    ? `Sem Onda (${win.periodLabel})`
-                                    : summary.isLowQualityDay
-                                      ? `Janela Fraca (${win.periodLabel})`
-                                      : `Melhor Horário (${win.periodLabel})`}
-                                </div>
-                                <div className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-0.5">
-                                  {win.timeRangeLabel}
-                                </div>
-                                <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono mt-0.5">
-                                  Maré{' '}
-                                  {win.tideHeight.toFixed(1).replace('.', ',')}m
-                                  ({win.tideState})
-                                </div>
-                              </div>
-                            ))}
+                        {isBest && (
+                          <div
+                            className={`text-[10px] font-mono ${
+                              isSelected
+                                ? 'text-zinc-300 dark:text-zinc-600'
+                                : 'text-emerald-700 dark:text-emerald-400'
+                            }`}
+                          >
+                            Melhor do dia
                           </div>
                         )}
                       </div>
-
-                      {/* 4 Core Surfer Metrics Strip for this Beach on the Selected Date + Action Button */}
-                      {summary && (
-                        <div className="mt-4 pt-3.5 border-t border-[#ded6c6] dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs flex-1">
-                            <div className="bg-[#f2ede4] dark:bg-[#1a1c20] rounded-lg px-3 py-2 border border-[#dcd3c2] dark:border-zinc-800">
-                              <span className="text-zinc-500 dark:text-zinc-400 block text-[11px]">
-                                01. Maré no Melhor Horário
-                              </span>
-                              <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
-                                {summary.sessionWindows[0]
-                                  ? `${summary.sessionWindows[0].tideHeight.toFixed(1).replace('.', ',')}m (${summary.sessionWindows[0].tideState})`
-                                  : summary.tideSummary}
-                              </span>
-                            </div>
-
-                            <div className="bg-[#f2ede4] dark:bg-[#1a1c20] rounded-lg px-3 py-2 border border-[#dcd3c2] dark:border-zinc-800">
-                              <span className="text-zinc-500 dark:text-zinc-400 block text-[11px]">
-                                02. Vento
-                              </span>
-                              <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
-                                {summary.predominantWindStrength} (
-                                {summary.minWindSpeed} km/h)
-                              </span>
-                            </div>
-
-                            <div className="bg-[#f2ede4] dark:bg-[#1a1c20] rounded-lg px-3 py-2 border border-[#dcd3c2] dark:border-zinc-800">
-                              <span className="text-zinc-500 dark:text-zinc-400 block text-[11px]">
-                                03. Potência da Onda
-                              </span>
-                              <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
-                                {summary.predominantWaveEnergyKj} kJ (
-                                {summary.predominantWaveHeight
-                                  .toFixed(1)
-                                  .replace('.', ',')}
-                                m)
-                              </span>
-                            </div>
-
-                            <div className="bg-[#f2ede4] dark:bg-[#1a1c20] rounded-lg px-3 py-2 border border-[#dcd3c2] dark:border-zinc-800">
-                              <span className="text-zinc-500 dark:text-zinc-400 block text-[11px]">
-                                04. Direção do Swell
-                              </span>
-                              <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100 tabular-nums">
-                                {summary.predominantSwellDirection} ·{' '}
-                                {summary.predominantPeriod}s
-                              </span>
-                            </div>
-                          </div>
-
-                          <button
-                            onClick={() => {
-                              setSelectedSpotId(spot.id);
-                              setLastSelectedSpotId(spot.id);
-                              if (detailedSectionRef.current) {
-                                detailedSectionRef.current.scrollIntoView({
-                                  behavior: 'smooth',
-                                  block: 'start',
-                                });
-                              }
-                            }}
-                            className={`min-h-[40px] px-4 py-2 rounded-lg font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0 ${
-                              isSelectedSpot
-                                ? 'bg-zinc-900 text-[#faf7f2] dark:bg-zinc-200 dark:text-zinc-950'
-                                : 'bg-[#e8e1d3] hover:bg-[#dcd3c2] text-zinc-900 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-100 border border-[#d5cbb8] dark:border-zinc-700'
-                            }`}
-                          >
-                            <span>
-                              {isSelectedSpot
-                                ? 'Vendo Horários Abaixo'
-                                : 'Ver Horários Desta Praia'}
-                            </span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      )}
-                    </div>
+                      <span
+                        className={`text-xs font-mono font-semibold tabular-nums shrink-0 ${
+                          isSelected
+                            ? 'text-zinc-200 dark:text-zinc-700'
+                            : 'text-zinc-500 dark:text-zinc-400'
+                        }`}
+                      >
+                        {score !== null ? `${score}` : '--'}
+                      </span>
+                    </button>
                   );
                 })}
               </div>
             </section>
 
-            {/* 3. DETAILED HOURLY FORECAST FOR THE SELECTED BEACH ON THE SELECTED DATE */}
-            <div ref={detailedSectionRef}>
-              {activeDay && (
-                <DayForecastSection
-                  day={
-                    overviewForecasts.find(
-                      (f) => f.spot.id === currentSpot.id
-                    )?.days?.[safeDayIndex] || activeDay
-                  }
-                  spot={currentSpot}
-                  onSelectHour={(hour, day) =>
-                    setModalHour({hour, day, spot: currentSpot})
-                  }
-                />
-              )}
-            </div>
+            {/* 3. CONDIÇÕES DO PICO SELECIONADO */}
+            <section
+              aria-label={`Condições de surf em ${currentSpot.name}`}
+              className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-5 sm:p-6 space-y-5"
+            >
+              {isLoading && !selectedSpotDay ? (
+                <div className="py-10 text-center text-sm text-zinc-600 dark:text-zinc-400">
+                  Carregando condições de {currentSpot.name}...
+                </div>
+              ) : selectedSpotDay && selectedSpotHourData ? (
+                <>
+                  {/* Cabeçalho limpo: Nome do Pico + Condição + Nota + Favorito */}
+                  <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h1 className="text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
+                          {currentSpot.name}
+                        </h1>
+                        <span
+                          className={`text-xs font-medium px-2.5 py-0.5 rounded-md border ${getConditionBadgeStyle(
+                            selectedSpotHourData.condition
+                          )}`}
+                        >
+                          {selectedSpotHourData.condition}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => handleToggleFavorite(currentSpot.id, e)}
+                          className="p-1 rounded-md text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
+                          title="Favoritar pico"
+                          aria-label="Favoritar pico"
+                        >
+                          <Star
+                            className={`w-4 h-4 ${
+                              favoriteIds.includes(currentSpot.id)
+                                ? 'fill-zinc-900 text-zinc-900 dark:fill-zinc-100 dark:text-zinc-100'
+                                : 'text-zinc-400'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                      <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed max-w-2xl">
+                        {selectedSpotHourData.analysis?.justification
+                          .summaryText || selectedSpotDay.summary.spotFitDiagnosis}
+                      </p>
+                    </div>
+
+                    {/* Nota 0–100 do motor determinístico */}
+                    <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 px-3.5 py-2 text-right shrink-0">
+                      <div className="text-[10px] font-mono uppercase text-zinc-500 dark:text-zinc-400">
+                        Nota ({selectedSpotHourData.timeLabel})
+                      </div>
+                      <div className="text-2xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-100 leading-tight">
+                        {selectedSpotHourData.score100 ??
+                          Math.round(selectedSpotHourData.qualityScore * 10)}
+                        <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                          /100
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Seletor compacto de horário */}
+                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    {homeHourOptions.map((hr) => {
+                      const isSel = hr === selectedSpotHourData.hour;
+                      const isNow =
+                        safeDayIndex === 0 && hr === currentFortalezaHour;
+                      return (
+                        <button
+                          key={hr}
+                          type="button"
+                          onClick={() => setSelectedHomeHour(hr)}
+                          className={`min-h-[34px] px-3 py-1 rounded-lg text-xs font-mono border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                            isSel
+                              ? 'bg-zinc-900 text-[#faf7f2] border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100 font-semibold'
+                              : 'bg-[#f2ede4] dark:bg-[#1a1c20] border-[#dcd3c2] dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-[#e8e1d3] dark:hover:bg-zinc-800'
+                          }`}
+                        >
+                          {isNow
+                            ? `Agora (${String(hr).padStart(2, '0')}h)`
+                            : `${String(hr).padStart(2, '0')}:00`}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* 4 Métricas Essenciais (Ondas, Vento, Maré, Melhor Horário) */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                    <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
+                      <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                        Ondas
+                      </div>
+                      <div className="text-base font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1 flex items-center gap-1.5">
+                        <span>
+                          {selectedSpotHourData.waveHeight
+                            .toFixed(1)
+                            .replace('.', ',')}
+                          m · {selectedSpotHourData.swellPeriod.toFixed(0)}s{' '}
+                          {selectedSpotHourData.swellDirectionCardinal}
+                        </span>
+                        <Navigation
+                          className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0"
+                          style={{
+                            transform: `rotate(${
+                              selectedSpotHourData.swellDirectionDeg + 180
+                            }deg)`,
+                          }}
+                        />
+                      </div>
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                        {selectedSpotHourData.analysis?.swell.seaState ||
+                          selectedSpotHourData.wavePowerLabel}
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
+                      <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                        Vento
+                      </div>
+                      <div className="text-base font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1">
+                        {selectedSpotHourData.windSpeed} km/h{' '}
+                        {selectedSpotHourData.windDirectionCardinal}
+                      </div>
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                        {selectedSpotHourData.windType} · raj.{' '}
+                        {selectedSpotHourData.windGusts} km/h
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
+                      <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                        Maré
+                      </div>
+                      <div className="text-base font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1">
+                        {selectedSpotHourData.tideHeight
+                          .toFixed(1)
+                          .replace('.', ',')}
+                        m ·{' '}
+                        {selectedSpotHourData.analysis?.tide.trendClass ||
+                          selectedSpotHourData.tideState}
+                      </div>
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                        {selectedSpotHourData.analysis?.tide.compatibility ||
+                          selectedSpotHourData.tideState}{' '}
+                        para {currentSpot.shortName}
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
+                      <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                        Melhor Horário
+                      </div>
+                      <div className="text-base font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums mt-1">
+                        {selectedSpotDay.summary.bestTimeWindow}
+                      </div>
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                        {selectedSpotHourData.currentStrength}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Link discreto para análise detalhada na aba Previsão */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#ded6c6] dark:border-zinc-800 text-xs">
+                    <span className="text-zinc-500 dark:text-zinc-400">
+                      {selectedSpotHourData.analysis?.justification
+                        .reliabilityNote ||
+                        `Energia: ${selectedSpotHourData.waveEnergyKj} kJ · Água ${selectedSpotHourData.waterTemp.toFixed(0)}°C`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectSpot(currentSpot.id, true, true)}
+                      className="font-medium text-zinc-900 dark:text-zinc-100 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>Ver previsão completa e ranking</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </>
+              ) : null}
+            </section>
+
+            {/* 4. GRÁFICO TÁBUA DA MARÉ */}
+            {selectedSpotDay && (
+              <TideTableChart
+                day={selectedSpotDay}
+                prevDay={
+                  safeDayIndex > 0
+                    ? selectedSpotEntry?.forecast?.days?.[safeDayIndex - 1] ||
+                      referenceDays[safeDayIndex - 1]
+                    : undefined
+                }
+                nextDay={
+                  safeDayIndex + 1 < referenceDays.length
+                    ? selectedSpotEntry?.forecast?.days?.[safeDayIndex + 1] ||
+                      referenceDays[safeDayIndex + 1]
+                    : undefined
+                }
+              />
+            )}
           </div>
         )}
 
@@ -1354,6 +1162,16 @@ export default function App() {
         {/* TAB 3: PREVISÃO */}
         {activeTab === 'previsao' && (
           <div className="space-y-6">
+            {overviewForecasts.length > 0 && (
+              <SmartSurfRankingPanel
+                spots={FORTALEZA_SPOTS}
+                overviewForecasts={overviewForecasts}
+                selectedDayIndex={safeDayIndex}
+                selectedSpotId={selectedSpotId}
+                onSelectSpot={(id) => handleSelectSpot(id, false, true)}
+              />
+            )}
+
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <div className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">

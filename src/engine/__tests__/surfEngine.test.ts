@@ -6,6 +6,8 @@ import {
   angleDiff,
   buildHourlyTimelineRanking,
   computeCalibrationStats,
+  computeCombinedWaveEnergyKj,
+  computeWaveEnergyKj,
   createCustomSpotRule,
   createObservationRecord,
   exportObservationsJson,
@@ -421,4 +423,26 @@ test('11. Real-world Fortaleza calibration: choppy sea + onshore gusts + current
   assert.equal(choppyFuturo.breakdown.rating, 'Baixa Qualidade');
   assert.ok(choppyFuturo.breakdown.finalScore <= 40);
   assert.ok(choppyFuturo.breakdown.criticalBlockers.length > 0);
+});
+
+test('12. Real deep-water linear wave energy (1.9624 * H^2 * T^2) distinguishes short chop from real groundswell', () => {
+  // Short-period 5s wind chop (0.7m @ 5s) must produce genuinely weak energy (~24 kJ)
+  const shortChopKj = computeWaveEnergyKj(0.7, 5.0);
+  assert.ok(shortChopKj >= 20 && shortChopKj <= 28, `Expected ~24 kJ, got ${shortChopKj}`);
+
+  // Same 0.7m height on a long 16s North groundswell packs ~10x more real physical energy (~246 kJ)
+  const longSwellKj = computeWaveEnergyKj(0.7, 16.0);
+  assert.ok(longSwellKj >= 240 && longSwellKj <= 255, `Expected ~246 kJ, got ${longSwellKj}`);
+
+  // Solid 1.3m @ 13s Fortaleza groundswell (~560 kJ)
+  const solidSwellKj = computeWaveEnergyKj(1.3, 13.0);
+  assert.ok(solidSwellKj >= 550 && solidSwellKj <= 575, `Expected ~560 kJ, got ${solidSwellKj}`);
+
+  // Multi-partition spectral sum matches Fortaleza's real Open-Meteo split (s1 + s2 + wind-wave)
+  const combinedKj = computeCombinedWaveEnergyKj([
+    {heightM: 0.72, periodS: 5.1},
+    {heightM: 0.38, periodS: 10.55},
+    {heightM: 1.16, periodS: 4.05},
+  ]);
+  assert.ok(combinedKj >= 95 && combinedKj <= 108, `Expected ~101 kJ, got ${combinedKj}`);
 });

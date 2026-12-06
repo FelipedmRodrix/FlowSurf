@@ -1,5 +1,11 @@
 import {FORTALEZA_SPOTS, getFortalezaSpotById} from '../data/fortalezaSpots.ts';
-import {analyzeHourlyCondition, formatKnots} from '../engine/index.ts';
+import {
+  analyzeHourlyCondition,
+  computeCombinedWaveEnergyKj,
+  computeWaveEnergyKj,
+  formatKnots,
+  normalizeDeg,
+} from '../engine/index.ts';
 import type {
   DailySummary,
   DayForecast,
@@ -78,8 +84,8 @@ function classifyWindStrength(windSpeedKmh: number): WindStrengthLabel {
 function classifyWavePower(
   energyKj: number
 ): 'Potência Fraca' | 'Potência Moderada' | 'Potência Forte' {
-  if (energyKj >= 115) return 'Potência Forte';
-  if (energyKj >= 48) return 'Potência Moderada';
+  if (energyKj >= 220) return 'Potência Forte';
+  if (energyKj >= 75) return 'Potência Moderada';
   return 'Potência Fraca';
 }
 
@@ -341,8 +347,9 @@ function computeSpotNearshoreWave(params: {
   );
   const breakingWaveHeight = Number(Math.max(0.1, rawCombined).toFixed(1));
 
-  const e1Near = h1Near * h1Near * Math.max(4, s1Period);
-  const e2Near = h2Near * h2Near * Math.max(4, s2Period);
+  // Compare true physical wave energy (E ∝ H^2 * T^2) so real long-period swells properly dominate short chop
+  const e1Near = h1Near * h1Near * Math.pow(Math.max(4, s1Period), 2);
+  const e2Near = h2Near * h2Near * Math.pow(Math.max(4, s2Period), 2);
 
   const useSecondaryAsDominant = e2Near > e1Near * 1.15 && s2Height > 0.15;
   const dominantSwellHeight = Number(
@@ -504,9 +511,7 @@ function evaluateSurfQuality(params: {
     spot,
   } = params;
 
-  const energyKj = Math.round(
-    0.5 * Math.pow(breakingWaveHeight, 2) * dominantSwellPeriod * 12
-  );
+  const energyKj = computeWaveEnergyKj(breakingWaveHeight, dominantSwellPeriod);
   const wavePowerLabel = classifyWavePower(energyKj);
   const windStrength = classifyWindStrength(windSpeed);
   const currentStrength = classifyCurrentStrength(
@@ -1255,19 +1260,28 @@ export async function fetchClientDirectSpotForecast(
     } else {
       const lagIdx = Math.max(0, i - 60);
       let naWindSum = 0;
-      let naDirSum = 0;
+      let naSinSum = 0;
+      let naCosSum = 0;
       let naCount = 0;
       for (let k = Math.max(0, lagIdx - 6); k <= Math.min(i, lagIdx + 6); k++) {
         const w = Number(ensNAH?.wind_speed_10m?.[k] ?? 22);
         const d = Number(ensNAH?.wind_direction_10m?.[k] ?? 35);
+        const rad = (d * Math.PI) / 180;
         naWindSum += w;
-        naDirSum += d;
+        naSinSum += Math.sin(rad);
+        naCosSum += Math.cos(rad);
         naCount++;
       }
       const naWindKmh = naWindSum / Math.max(1, naCount);
-      const naDirDeg = naDirSum / Math.max(1, naCount);
+      // True circular vector average so NNW (350°) and NNE (10°) average to North (0°), never South (180°)
+      const naDirDeg = normalizeDeg(
+        (Math.atan2(naSinSum / Math.max(1, naCount), naCosSum / Math.max(1, naCount)) *
+          180) /
+          Math.PI
+      );
+      const signedNaDir = naDirDeg > 180 ? naDirDeg - 360 : naDirDeg;
 
-      const fetchAlignment = naDirDeg <= 65 || naDirDeg >= 330 ? 1.0 : 0.55;
+      const fetchAlignment = signedNaDir >= -35 && signedNaDir <= 65 ? 1.0 : 0.55;
       const effectiveFetchWind = naWindKmh * fetchAlignment;
 
       if (effectiveFetchWind >= 24) {
@@ -1277,7 +1291,10 @@ export async function fetchClientDirectSpotForecast(
         s1Period = Number(
           Math.min(14.0, 9.8 + (effectiveFetchWind - 24) * 0.28).toFixed(1)
         );
-        s1Dir = Math.round(Math.max(5, Math.min(38, naDirDeg * 0.65)));
+        // Refract North Atlantic corridor cleanly toward Fortaleza's NNW–NNE arrival window
+        s1Dir = Math.round(
+          normalizeDeg(Math.max(-18, Math.min(42, signedNaDir * 0.65)))
+        );
       } else {
         s1Height = Number(
           Math.max(0.45, Math.min(1.05, windSpeed * 0.042)).toFixed(2)
@@ -1285,7 +1302,9 @@ export async function fetchClientDirectSpotForecast(
         s1Period = Number(
           Math.max(6.2, Math.min(8.8, 5.5 + windSpeed * 0.12)).toFixed(1)
         );
-        s1Dir = Math.round(Math.max(62, Math.min(92, windDirectionDeg - 18)));
+        s1Dir = Math.round(
+          normalizeDeg(Math.max(58, Math.min(95, windDirectionDeg - 18)))
+        );
       }
 
       s2Height = Number(
@@ -1296,7 +1315,9 @@ export async function fetchClientDirectSpotForecast(
       s2Period = Number(
         Math.max(9.0, Math.min(13.5, 8.2 + effectiveFetchWind * 0.16)).toFixed(1)
       );
-      s2Dir = Math.round(Math.max(2, Math.min(32, naDirDeg * 0.55)));
+      s2Dir = Math.round(
+        normalizeDeg(Math.max(-16, Math.min(35, signedNaDir * 0.55)))
+      );
 
       wwHeight = Number(
         Math.max(0.25, Math.min(1.1, windSpeed * 0.044)).toFixed(2)
@@ -1304,7 +1325,7 @@ export async function fetchClientDirectSpotForecast(
       wwPeriod = Number(
         Math.max(3.2, Math.min(5.5, 2.8 + windSpeed * 0.1)).toFixed(1)
       );
-      wwDir = Math.round(Math.max(75, Math.min(115, windDirectionDeg)));
+      wwDir = Math.round(normalizeDeg(Math.max(70, Math.min(120, windDirectionDeg))));
     }
 
     const tide = realTideSeries[i];
@@ -1389,6 +1410,28 @@ export async function fetchClientDirectSpotForecast(
     const isKeyInterval = hour % 3 === 0 || hour === 5 || hour === 17;
     const isDaylight = hour >= 5 && hour <= 18;
 
+    // Unattenuated offshore marine wave state (shared 1-to-1 with the ocean map)
+    const rawOffshoreWaveHeight =
+      hasDirectWaveModel && mIdx !== undefined
+        ? Number(
+            bH.wave_height?.[mIdx] ??
+              gH?.wave_height?.[mIdx] ??
+              Math.sqrt(s1Height * s1Height + s2Height * s2Height + wwHeight * wwHeight)
+          )
+        : Number(
+            Math.sqrt(
+              s1Height * s1Height + s2Height * s2Height + wwHeight * wwHeight
+            ).toFixed(2)
+          );
+    const e1Off = computeWaveEnergyKj(s1Height, s1Period);
+    const e2Off = computeWaveEnergyKj(s2Height, s2Period);
+    const domOffIsS2 = e2Off > e1Off && s2Height >= 0.25;
+    const offshoreWaveEnergyKj = computeCombinedWaveEnergyKj([
+      {heightM: s1Height, periodS: s1Period},
+      {heightM: s2Height, periodS: s2Period},
+      {heightM: wwHeight, periodS: wwPeriod},
+    ]);
+
     const entry: HourlyForecast = {
       timestamp: isoTime,
       dateKey,
@@ -1424,6 +1467,12 @@ export async function fetchClientDirectSpotForecast(
       weatherCode,
       waveEnergyKj: analysis.swell.energyKj,
       wavePowerLabel: analysis.swell.powerLabel,
+      offshoreWaveHeight: Number(rawOffshoreWaveHeight.toFixed(2)),
+      offshoreSwellHeight: Number((domOffIsS2 ? s2Height : s1Height).toFixed(2)),
+      offshoreSwellPeriod: Number((domOffIsS2 ? s2Period : s1Period).toFixed(1)),
+      offshoreSwellDirectionDeg: Math.round(domOffIsS2 ? s2Dir : s1Dir),
+      offshoreWaveEnergyKj,
+      hasDirectWaveModel,
       qualityScore: analysis.breakdown.legacyScore10,
       score100: analysis.breakdown.finalScore,
       condition: analysis.breakdown.rating,

@@ -97,8 +97,15 @@ export interface HourlyForecast {
   waterTemp: number; // °C
   airTemp: number; // °C
   weatherCode: number;
-  waveEnergyKj: number; // kJ per wave crest meter
+  waveEnergyKj: number; // kJ per wave crest meter (real linear wave theory 1.9624 * H^2 * T^2)
   wavePowerLabel: 'Potência Fraca' | 'Potência Moderada' | 'Potência Forte';
+  /** Unattenuated offshore marine wave metrics for Fortaleza (synced 1-to-1 with the ocean map) */
+  offshoreWaveHeight?: number;
+  offshoreSwellHeight?: number;
+  offshoreSwellPeriod?: number;
+  offshoreSwellDirectionDeg?: number;
+  offshoreWaveEnergyKj?: number;
+  hasDirectWaveModel?: boolean;
   qualityScore: number; // 0 to 10 (legacy scale derived from 0-100 engine score)
   score100?: number; // 0 to 100 deterministic mathematical engine score
   condition: SurfConditionLabel;

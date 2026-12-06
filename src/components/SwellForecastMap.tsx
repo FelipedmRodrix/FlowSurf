@@ -35,7 +35,11 @@ import {
 } from '../lib/swellMapGrid.ts';
 
 interface SwellForecastMapProps {
+  /** Open-ocean Fortaleza 30-day reference forecast (Praia do Futuro, unshadowed by Mucuripe) */
   days: DayForecast[];
+  /** Currently selected Fortaleza beach 30-day forecast from the deterministic surf engine */
+  selectedSpotDays?: DayForecast[];
+  selectedSpotName?: string;
   selectedDayIndex: number;
   onSelectDayIndex: (dayIndex: number) => void;
   theme: 'dark' | 'light';
@@ -339,9 +343,9 @@ function getMetricValue(
 }
 
 function getPowerLabel(energyKj: number): string {
-  if (energyKj >= 1200) return 'Pesada';
-  if (energyKj >= 600) return 'Forte';
-  if (energyKj >= 260) return 'Moderada';
+  if (energyKj >= 500) return 'Pesada';
+  if (energyKj >= 220) return 'Forte';
+  if (energyKj >= 75) return 'Moderada';
   return 'Fraca';
 }
 
@@ -367,6 +371,8 @@ function getDefaultSlotForToday(): number {
 
 export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
   days,
+  selectedSpotDays,
+  selectedSpotName = 'Fortaleza',
   selectedDayIndex,
   onSelectDayIndex,
   theme,
@@ -394,11 +400,8 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
   const offscreenRef = useRef<HTMLCanvasElement | null>(null);
   const timelineItemRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
-  // Up to 10 high-resolution real Open-Meteo marine-grid days
-  const mapDays = useMemo(() => {
-    const limit = Math.min(days.length, 10);
-    return days.slice(0, limit);
-  }, [days]);
+  // Full 30-day timeline: Days 1–10 direct 20-point Open-Meteo Marine model, Days 11–30 real GFS 30d Atlantic projection
+  const mapDays = days;
 
   const activeDayIndex = useMemo(() => {
     if (mapDays.length === 0) return 0;
@@ -406,6 +409,18 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
   }, [mapDays.length, selectedDayIndex]);
 
   const activeDay = mapDays[activeDayIndex] || days[0];
+
+  // Selected beach surf-engine hour for exact breaking-wave comparison below the map
+  const activeSpotHour = useMemo(() => {
+    const spotDay = selectedSpotDays?.[activeDayIndex] || activeDay;
+    if (!spotDay) return null;
+    return (
+      spotDay.hours.find((h) => h.hour === selectedHour) ||
+      spotDay.hours[12] ||
+      spotDay.hours[0] ||
+      null
+    );
+  }, [selectedSpotDays, activeDayIndex, activeDay, selectedHour]);
 
   const loadGrid = useCallback(async (force = false) => {
     setIsLoadingGrid(true);
@@ -426,16 +441,23 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
     void loadGrid(refreshSignal > 0);
   }, [loadGrid, refreshSignal]);
 
-  // Resolve exact hourly index in the 10-day Open-Meteo regional grid
+  // Resolve exact hourly index in the 10-day Open-Meteo regional marine grid (returns -1 on days 11–30)
   const activeTimeIndex = useMemo(() => {
     if (!grid || !activeDay) return -1;
     const hourStr = String(selectedHour).padStart(2, '0');
     const targetIso = `${activeDay.dateKey}T${hourStr}:00`;
     const exact = grid.times.indexOf(targetIso);
-    if (exact >= 0) return exact;
-    const dayPrefix = `${activeDay.dateKey}T`;
-    return grid.times.findIndex((t) => t.startsWith(dayPrefix));
+    if (exact >= 0) {
+      // Ensure this hour actually has non-null marine model values (Open-Meteo Marine stops around hour 237)
+      const hasData = grid.points.some(
+        (pt) => pt.totalEnergyKj[exact] !== null && pt.totalEnergyKj[exact] !== undefined
+      );
+      if (hasData) return exact;
+    }
+    return -1;
   }, [grid, activeDay, selectedHour]);
+
+  const isDirectMarineFrame = activeTimeIndex >= 0;
 
   // Step forward/backward across (dayIndex, hourSlot) frames
   const stepFrame = useCallback(
@@ -505,11 +527,20 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
     });
   }, [probePoint, activeTimeIndex, grid, activeDay, selectedHour]);
 
-  // Per-day peak Fortaleza reading for color badges inside the timeline strip
+  // Per-day Fortaleza reading for color badges inside the 30-day timeline strip
   const dayTimelineBadges = useMemo(() => {
     return mapDays.map((day) => {
       const targetIso = `${day.dateKey}T12:00`;
-      const tIdx = grid ? grid.times.indexOf(targetIso) : -1;
+      let tIdx = grid ? grid.times.indexOf(targetIso) : -1;
+      if (
+        tIdx >= 0 &&
+        grid &&
+        !grid.points.some(
+          (pt) => pt.totalEnergyKj[tIdx] !== null && pt.totalEnergyKj[tIdx] !== undefined
+        )
+      ) {
+        tIdx = -1;
+      }
       const cell = sampleOceanFieldAt({
         lat: FORTALEZA_OFFSHORE_COORDS.lat,
         lon: FORTALEZA_OFFSHORE_COORDS.lon,
@@ -522,6 +553,7 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
       const [r, g, b] = sampleColorBand(metric, val);
       return {
         cell,
+        isDirect: tIdx >= 0,
         colorRgb: `rgb(${r}, ${g}, ${b})`,
       };
     });
@@ -566,17 +598,20 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
       const weights = getPrecomputedIdwWeights();
       const numPts = grid.points.length;
 
-      // Extract point values once for this timestamp
-      const ptWh = new Float32Array(numPts);
-      const ptPer = new Float32Array(numPts);
+      // Extract real 3-partition values once for this timestamp (matching 1.9624 * H^2 * T^2 physics)
+      const ptVal = new Float32Array(numPts);
       const ptValid = new Uint8Array(numPts);
 
       for (let i = 0; i < numPts; i++) {
-        const wh = grid.points[i].waveHeight[activeTimeIndex];
-        const per = grid.points[i].swellPeriod[activeTimeIndex];
-        if (wh != null && per != null) {
-          ptWh[i] = wh;
-          ptPer[i] = per;
+        const pt = grid.points[i];
+        const raw =
+          metric === 'power'
+            ? pt.totalEnergyKj[activeTimeIndex]
+            : metric === 'period'
+              ? pt.dominantSwellPeriod[activeTimeIndex]
+              : pt.waveHeight[activeTimeIndex];
+        if (raw != null && Number.isFinite(raw)) {
+          ptVal[i] = raw;
           ptValid[i] = 1;
         }
       }
@@ -584,29 +619,14 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
       for (let idx = 0; idx < FIELD_W * FIELD_H; idx++) {
         const base = idx * numPts;
         let wSum = 0;
-        let wh = 0;
-        let per = 0;
+        let valSum = 0;
         for (let i = 0; i < numPts; i++) {
           if (!ptValid[i]) continue;
           const w = weights[base + i];
           wSum += w;
-          wh += ptWh[i] * w;
-          per += ptPer[i] * w;
+          valSum += ptVal[i] * w;
         }
-        if (wSum > 0) {
-          wh /= wSum;
-          per /= wSum;
-        } else {
-          wh = 1.0;
-          per = 8.0;
-        }
-
-        const val =
-          metric === 'power'
-            ? wh * wh * per * 28
-            : metric === 'period'
-              ? per
-              : wh;
+        const val = wSum > 0 ? valSum / wSum : metric === 'power' ? 60 : metric === 'period' ? 6 : 0.8;
         bandIndices[idx] = getColorBandIndex(metric, val);
       }
     } else {
@@ -1036,6 +1056,26 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
             )}
           </div>
 
+          {/* Top-right honest data-provenance badge: Direct 10d Marine Model vs Extended 30d GFS Wind Projection */}
+          <div className="pointer-events-none absolute top-2.5 right-2.5 z-20">
+            <div
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-mono font-semibold backdrop-blur-xs shadow-xs ${
+                isDirectMarineFrame
+                  ? 'bg-zinc-950/75 text-emerald-200 border-emerald-400/35'
+                  : 'bg-zinc-950/82 text-amber-200 border-amber-400/45'
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isDirectMarineFrame ? 'bg-emerald-400' : 'bg-amber-400'
+                }`}
+              />
+              {isDirectMarineFrame
+                ? `Modelo Marítimo · Dia ${activeDayIndex + 1}/${mapDays.length}`
+                : `Tendência GFS 30d · Dia ${activeDayIndex + 1}/${mapDays.length}`}
+            </div>
+          </div>
+
           {/* Bottom-right Live Day & Hour Badge (matches Surfguru clarity in FlowSurf styling) */}
           {activeDay && (
             <div className="pointer-events-none absolute bottom-2.5 right-2.5 z-20 rounded-lg overflow-hidden border border-white/20 shadow-md font-mono text-center min-w-[82px]">
@@ -1162,11 +1202,14 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
             </div>
           </div>
 
-          {/* Scrollable Day Cards with Hour Slots (06h · 12h · 18h) */}
+          {/* Scrollable 30-Day Cards with Hour Slots (06h · 12h · 18h) */}
           <div className="flex-1 flex items-stretch gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
             {mapDays.map((day, idx) => {
               const isDaySelected = idx === activeDayIndex;
               const badge = dayTimelineBadges[idx];
+              const prevBadge = idx > 0 ? dayTimelineBadges[idx - 1] : null;
+              const showExtendedDivider =
+                idx > 0 && Boolean(prevBadge?.isDirect) && !badge?.isDirect;
               const dayTitle =
                 idx === 0
                   ? 'HOJE'
@@ -1175,83 +1218,93 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
                     : formatDayShortPt(day);
 
               return (
-                <div
-                  key={day.dateKey}
-                  ref={(el) => {
-                    timelineItemRefs.current[idx] = el;
-                  }}
-                  className={`shrink-0 rounded-xl border px-2 py-1.5 flex flex-col justify-between min-w-[104px] transition-colors ${
-                    isDaySelected
-                      ? 'bg-zinc-900 text-[#faf7f2] border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100'
-                      : 'bg-[#f2ede4] dark:bg-[#1a1c20] border-[#ded6c6] dark:border-zinc-800 text-zinc-800 dark:text-zinc-200'
-                  }`}
-                >
-                  {/* Hour buttons row */}
-                  <div className="flex items-center justify-between gap-1">
-                    {HOUR_SLOTS.map((hr) => {
-                      const isSlotActive = isDaySelected && selectedHour === hr;
-                      return (
-                        <button
-                          key={hr}
-                          type="button"
-                          onClick={() => {
-                            setIsPlaying(false);
-                            setSelectedHour(hr);
-                            onSelectDayIndex(idx);
-                          }}
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums transition-colors cursor-pointer ${
-                            isSlotActive
-                              ? 'bg-white text-zinc-950 dark:bg-zinc-950 dark:text-white font-bold shadow-xs'
-                              : isDaySelected
-                                ? 'text-zinc-300 dark:text-zinc-600 hover:text-white dark:hover:text-zinc-950'
-                                : 'text-zinc-500 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/10'
-                          }`}
-                        >
-                          {hr}h
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Day label + color dot matching map scale */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsPlaying(false);
-                      onSelectDayIndex(idx);
+                <React.Fragment key={day.dateKey}>
+                  {showExtendedDivider && (
+                    <div
+                      className="shrink-0 flex flex-col items-center justify-center px-1.5 rounded-lg border border-dashed border-amber-500/45 bg-amber-500/10 text-[9px] font-mono font-semibold text-amber-900 dark:text-amber-200 text-center leading-tight"
+                      title="A partir do dia 11 a ondulação é projetada pelo vento real do modelo GFS 30 dias no Atlântico"
+                    >
+                      <span>GFS</span>
+                      <span>30d</span>
+                    </div>
+                  )}
+                  <div
+                    ref={(el) => {
+                      timelineItemRefs.current[idx] = el;
                     }}
-                    className="mt-1.5 flex items-center justify-between gap-1.5 text-left cursor-pointer"
+                    className={`shrink-0 rounded-xl border px-2 py-1.5 flex flex-col justify-between min-w-[104px] transition-colors ${
+                      isDaySelected
+                        ? 'bg-zinc-900 text-[#faf7f2] border-zinc-900 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100'
+                        : 'bg-[#f2ede4] dark:bg-[#1a1c20] border-[#ded6c6] dark:border-zinc-800 text-zinc-800 dark:text-zinc-200'
+                    }`}
                   >
-                    <span className="text-[11px] font-semibold tracking-tight whitespace-nowrap">
-                      {dayTitle}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-mono text-[10px] tabular-nums opacity-85">
-                      <span
-                        className="w-2 h-2 rounded-full shrink-0 border border-black/20"
-                        style={{backgroundColor: badge?.colorRgb}}
-                      />
-                      {metric === 'power'
-                        ? `${badge?.cell.energyKj ?? 0}`
-                        : metric === 'period'
-                          ? `${(badge?.cell.swellPeriod ?? 0).toFixed(0)}s`
-                          : `${(badge?.cell.waveHeight ?? 0).toFixed(1).replace('.', ',')}m`}
-                    </span>
-                  </button>
-                </div>
+                    {/* Hour buttons row */}
+                    <div className="flex items-center justify-between gap-1">
+                      {HOUR_SLOTS.map((hr) => {
+                        const isSlotActive = isDaySelected && selectedHour === hr;
+                        return (
+                          <button
+                            key={hr}
+                            type="button"
+                            onClick={() => {
+                              setIsPlaying(false);
+                              setSelectedHour(hr);
+                              onSelectDayIndex(idx);
+                            }}
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums transition-colors cursor-pointer ${
+                              isSlotActive
+                                ? 'bg-white text-zinc-950 dark:bg-zinc-950 dark:text-white font-bold shadow-xs'
+                                : isDaySelected
+                                  ? 'text-zinc-300 dark:text-zinc-600 hover:text-white dark:hover:text-zinc-950'
+                                  : 'text-zinc-500 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/10'
+                            }`}
+                          >
+                            {hr}h
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Day label + color dot matching map scale */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsPlaying(false);
+                        onSelectDayIndex(idx);
+                      }}
+                      className="mt-1.5 flex items-center justify-between gap-1.5 text-left cursor-pointer"
+                    >
+                      <span className="text-[11px] font-semibold tracking-tight whitespace-nowrap">
+                        {dayTitle}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-mono text-[10px] tabular-nums opacity-85">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0 border border-black/20"
+                          style={{backgroundColor: badge?.colorRgb}}
+                        />
+                        {metric === 'power'
+                          ? `${badge?.cell.energyKj ?? 0}`
+                          : metric === 'period'
+                            ? `${(badge?.cell.swellPeriod ?? 0).toFixed(0)}s`
+                            : `${(badge?.cell.waveHeight ?? 0).toFixed(1).replace('.', ',')}m`}
+                      </span>
+                    </button>
+                  </div>
+                </React.Fragment>
               );
             })}
           </div>
         </div>
       </section>
 
-      {/* Fortaleza Coastal Reading for Selected Day & Hour */}
+      {/* Fortaleza Offshore + Engine Breaking Wave Comparison Strip */}
       <section
-        aria-label="Leitura da ondulação em Fortaleza"
+        aria-label="Leitura real da ondulação em Fortaleza e na arrebentação"
         className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
       >
         <div className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-3.5">
           <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-            Potência Offshore
+            Potência em Alto-Mar
           </div>
           <div className="mt-1 flex items-baseline gap-1.5">
             <span className="text-lg font-mono font-bold text-zinc-900 dark:text-zinc-100 tabular-nums">
@@ -1259,25 +1312,37 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
             </span>
           </div>
           <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-            {getPowerLabel(fortalezaReading.energyKj)} · Fortaleza
+            {getPowerLabel(fortalezaReading.energyKj)} ·{' '}
+            {fortalezaReading.waveHeight.toFixed(1).replace('.', ',')}m no mar
+          </div>
+        </div>
+
+        <div className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-3.5">
+          <div className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+            Na Arrebentação · {selectedSpotName}
+          </div>
+          <div className="mt-1 flex items-baseline gap-1.5">
+            <span className="text-lg font-mono font-bold text-zinc-900 dark:text-zinc-100 tabular-nums">
+              {activeSpotHour
+                ? `${activeSpotHour.waveEnergyKj} kJ`
+                : '--'}
+            </span>
+            {activeSpotHour && (
+              <span className="text-xs font-mono text-zinc-500 dark:text-zinc-400 tabular-nums">
+                ({activeSpotHour.waveHeight.toFixed(1).replace('.', ',')}m)
+              </span>
+            )}
+          </div>
+          <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+            {activeSpotHour
+              ? `${activeSpotHour.condition} · Nota ${activeSpotHour.score100 ?? Math.round(activeSpotHour.qualityScore * 10)}/100`
+              : 'Motor costeiro'}
           </div>
         </div>
 
         <div className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-3.5">
           <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-            Altura no Mar
-          </div>
-          <div className="mt-1 text-lg font-mono font-bold text-zinc-900 dark:text-zinc-100 tabular-nums">
-            {fortalezaReading.waveHeight.toFixed(1).replace('.', ',')}m
-          </div>
-          <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5 font-mono tabular-nums">
-            Swell {fortalezaReading.swellHeight.toFixed(1).replace('.', ',')}m
-          </div>
-        </div>
-
-        <div className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-3.5">
-          <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-            Período
+            Período Dominante
           </div>
           <div className="mt-1 text-lg font-mono font-bold text-zinc-900 dark:text-zinc-100 tabular-nums">
             {fortalezaReading.swellPeriod.toFixed(1).replace('.', ',')}s
@@ -1311,6 +1376,14 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
           </div>
         </div>
       </section>
+
+      {!isDirectMarineFrame && (
+        <p className="text-[11px] text-zinc-500 dark:text-zinc-400 px-1">
+          Dias 1 a 10 usam grade marítima direta (Open-Meteo MFWAM / NOAA GFS-Wave).
+          Do dia 11 ao 30 o mapa exibe a tendência projetada a partir do vento real
+          do modelo GFS 30 dias no Atlântico Norte e litoral cearense.
+        </p>
+      )}
     </div>
   );
 };

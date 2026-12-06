@@ -111,16 +111,51 @@ export function linearRatio(value: number, min: number, max: number): number {
 }
 
 /**
- * Calculate wave energy flux proxy in kJ per meter of wave crest:
- * E ≈ 0.5 * rho * g^2 / (4 * pi) * H^2 * T -> simplified surf convention ~ 28 * H^2 * T
- * (consistent with FlowSurf's established kJ scale).
+ * Real deep-water wave energy per meter of wave crest per wavelength (linear wave theory):
+ * E = (1/8) * rho * g * H^2 * L, where L = (g / 2pi) * T^2
+ * => E = (rho * g^2 / 16pi) * H^2 * T^2 ≈ 1.9624 * H^2 * T^2 (in kJ/m).
+ * Uses seawater density rho = 1025 kg/m³ and gravity g = 9.80665 m/s².
+ * Matches standard oceanographic & surf-forecast kJ scales:
+ *   < 75 kJ = Fraca | 75–219 kJ = Moderada | >= 220 kJ = Forte | >= 500 kJ = Pesada.
  */
+const DEEP_WATER_ENERGY_COEFF_KJ = (1025 * 9.80665 * 9.80665) / (16 * Math.PI * 1000);
+
 export function computeWaveEnergyKj(
   waveHeightM: number,
   periodS: number
 ): number {
-  if (waveHeightM <= 0 || periodS <= 0) return 0;
-  return Math.round(waveHeightM * waveHeightM * periodS * 28);
+  if (
+    !Number.isFinite(waveHeightM) ||
+    !Number.isFinite(periodS) ||
+    waveHeightM <= 0 ||
+    periodS <= 0
+  ) {
+    return 0;
+  }
+  return Math.round(
+    DEEP_WATER_ENERGY_COEFF_KJ *
+      waveHeightM *
+      waveHeightM *
+      periodS *
+      periodS
+  );
+}
+
+/**
+ * Sum physical wave energy across multiple spectral partitions (primary swell + secondary swell + wind wave).
+ */
+export function computeCombinedWaveEnergyKj(
+  components: readonly {heightM: number | null | undefined; periodS: number | null | undefined}[]
+): number {
+  let total = 0;
+  for (const c of components) {
+    const h = c.heightM ?? 0;
+    const t = c.periodS ?? 0;
+    if (Number.isFinite(h) && Number.isFinite(t) && h > 0 && t > 0) {
+      total += DEEP_WATER_ENERGY_COEFF_KJ * h * h * t * t;
+    }
+  }
+  return Math.round(total);
 }
 
 /** Convert wind speed from km/h to knots (nós). 1 nó = 1.852 km/h. */

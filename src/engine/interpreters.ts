@@ -115,7 +115,7 @@ export function assessDataReliability(
   if (meta && !meta.hasDirectWaveModel) {
     score -= 28;
     warnings.push(
-      'Horizonte estendido (>16 dias): ondulação estimada por vento atmosférico (menor precisão).'
+      'Horizonte estendido (>10 dias): ondulação projetada pelo vento real do modelo GFS 30 dias no Atlântico (menor precisão que os primeiros 10 dias).'
     );
   }
   if (meta && !meta.hasRealTideModel) {
@@ -410,12 +410,12 @@ export function interpretSwell(
     periodClass = 'Curto';
   }
 
-  // Wave energy computed on effective clean swell height when sea is choppy so 3s wind-chop doesn't inflate kJ
+  // Wave energy computed on effective clean swell height using real linear wave theory (1.9624 * H^2 * T^2 kJ/m)
   const energyKj = computeWaveEnergyKj(effectiveSurfableHeight, period);
   const powerLabel: 'Potência Fraca' | 'Potência Moderada' | 'Potência Forte' =
-    energyKj >= 115
+    energyKj >= 220
       ? 'Potência Forte'
-      : energyKj >= 48
+      : energyKj >= 75
         ? 'Potência Moderada'
         : 'Potência Fraca';
 
@@ -443,7 +443,7 @@ export function interpretSwell(
     combinedQuality = 'Boa';
   } else if (
     effectiveSurfableHeight >= rule.swell.minSurfableHeightM &&
-    energyKj >= 24
+    energyKj >= 30
   ) {
     combinedQuality = 'Regular';
   } else {

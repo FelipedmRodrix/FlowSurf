@@ -182,9 +182,9 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
             (Máx {summary.maxWaveHeight.toFixed(1).replace('.', ',')}m)
           </div>
           <div className="text-[11px] text-zinc-500 dark:text-zinc-400 pt-1">
-            {summary.predominantWaveEnergyKj >= 130
+            {summary.predominantWaveEnergyKj >= 220
               ? 'Ondas com bastante pressão'
-              : summary.predominantWaveEnergyKj >= 65
+              : summary.predominantWaveEnergyKj >= 75
                 ? 'Força equilibrada para manobras'
                 : 'Baixa energia / mar pequeno'}
           </div>

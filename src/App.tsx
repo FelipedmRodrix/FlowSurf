@@ -691,7 +691,7 @@ export default function App() {
 
                 if (
                   hasSurfableBeachOnDay &&
-                  (peakNorthWaveHeight >= 2.0 || peakNorthEnergyKj >= 260)
+                  (peakNorthWaveHeight >= 2.0 || peakNorthEnergyKj >= 420)
                 ) {
                   swellTier = {
                     label: 'Swell Épico',
@@ -706,7 +706,7 @@ export default function App() {
                   };
                 } else if (
                   hasSurfableBeachOnDay &&
-                  (peakNorthWaveHeight >= 1.5 || peakNorthEnergyKj >= 145)
+                  (peakNorthWaveHeight >= 1.5 || peakNorthEnergyKj >= 220)
                 ) {
                   swellTier = {
                     label: 'Mar Gigante',
@@ -721,7 +721,7 @@ export default function App() {
                   };
                 } else if (
                   hasSurfableBeachOnDay &&
-                  (peakNorthWaveHeight >= 1.0 || peakNorthEnergyKj >= 65)
+                  (peakNorthWaveHeight >= 1.0 || peakNorthEnergyKj >= 90)
                 ) {
                   swellTier = {
                     label: 'Swell na Costa',
@@ -1454,7 +1454,17 @@ export default function App() {
         {/* TAB 4: MAPA */}
         {activeTab === 'mapa' && (
           <SwellForecastMap
-            days={referenceDays}
+            days={
+              overviewForecasts.find((f) => f.spot.id === 'futuro')?.days ||
+              referenceDays
+            }
+            selectedSpotDays={
+              overviewForecasts.find((f) => f.spot.id === currentSpot.id)
+                ?.days ||
+              spotForecast?.days ||
+              referenceDays
+            }
+            selectedSpotName={currentSpot.shortName}
             selectedDayIndex={safeDayIndex}
             onSelectDayIndex={(idx) => setSelectedDayIndex(idx)}
             theme={theme}

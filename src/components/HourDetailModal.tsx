@@ -127,9 +127,9 @@ export const HourDetailModal: React.FC<HourDetailModalProps> = ({
               {hour.waveHeight.toFixed(1).replace('.', ',')} m
             </div>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-snug pt-1.5 border-t border-[#dcd3c2] dark:border-zinc-800">
-              {hour.waveEnergyKj >= 130
+              {hour.waveEnergyKj >= 220
                 ? 'Onda com bastante pressão e força nas séries'
-                : hour.waveEnergyKj >= 65
+                : hour.waveEnergyKj >= 75
                   ? 'Energia equilibrada e boa força na parede'
                   : 'Onda mais fraca / pouca força'}
             </p>

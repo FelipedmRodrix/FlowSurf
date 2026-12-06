@@ -1,4 +1,8 @@
-import {computeWaveEnergyKj, normalizeDeg} from '../engine/math.ts';
+import {
+  computeCombinedWaveEnergyKj,
+  computeWaveEnergyKj,
+  normalizeDeg,
+} from '../engine/math.ts';
 import type {DayForecast} from '../types/surf.ts';
 
 export type SwellMapMetric = 'height' | 'power' | 'period';
@@ -7,9 +11,23 @@ export interface OceanGridPointSeries {
   lat: number;
   lon: number;
   waveHeight: (number | null)[];
+  wavePeriod: (number | null)[];
   swellHeight: (number | null)[];
   swellPeriod: (number | null)[];
   swellDirection: (number | null)[];
+  secondarySwellHeight: (number | null)[];
+  secondarySwellPeriod: (number | null)[];
+  secondarySwellDirection: (number | null)[];
+  windWaveHeight: (number | null)[];
+  windWavePeriod: (number | null)[];
+  /** Precomputed real 3-partition energy (kJ/m = 1.9624 * sum(H_i^2 * T_i^2)) per hour */
+  totalEnergyKj: (number | null)[];
+  /** Energetically dominant swell direction (primary vs secondary) per hour */
+  dominantSwellDirection: (number | null)[];
+  /** Energetically dominant swell period (primary vs secondary) per hour */
+  dominantSwellPeriod: (number | null)[];
+  /** Energetically dominant swell height (primary vs secondary) per hour */
+  dominantSwellHeight: (number | null)[];
 }
 
 export interface RegionalOceanGridData {
@@ -24,6 +42,7 @@ export interface InterpolatedOceanCell {
   swellPeriod: number;
   swellDirectionDeg: number;
   energyKj: number;
+  isDirectMarineModel: boolean;
 }
 
 export const MAP_BOUNDS = {
@@ -35,7 +54,7 @@ export const MAP_BOUNDS = {
 
 /**
  * 20 verified 100% open-water Atlantic coordinates covering Ceará & Northeast Brazil.
- * Fetched in a single fast batch call to Open-Meteo Marine API.
+ * Fetched in a single fast batch call to Open-Meteo Marine API (MFWAM + NOAA GFS-Wave).
  */
 export const ATLANTIC_GRID_COORDS: readonly [number, number][] = [
   [2.5, -45.0],
@@ -60,7 +79,7 @@ export const ATLANTIC_GRID_COORDS: readonly [number, number][] = [
   [-11.0, -30.5],
 ];
 
-const GRID_STORAGE_KEY = 'flowsurf_ocean_grid_v1';
+const GRID_STORAGE_KEY = 'flowsurf_ocean_grid_v2';
 const GRID_TTL_MS = 20 * 60 * 1000;
 
 let memoryGridCache: {data: RegionalOceanGridData; expiresAt: number} | null =
@@ -72,7 +91,13 @@ export function loadCachedOceanGrid(): RegionalOceanGridData | null {
     const raw = localStorage.getItem(GRID_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as RegionalOceanGridData;
-    if (!parsed?.times?.length || !parsed?.points?.length) return null;
+    if (
+      !parsed?.times?.length ||
+      !parsed?.points?.length ||
+      !parsed.points[0]?.totalEnergyKj?.length
+    ) {
+      return null;
+    }
     return parsed;
   } catch {
     return null;
@@ -99,7 +124,19 @@ export async function fetchRegionalOceanGrid(
 
   const lats = ATLANTIC_GRID_COORDS.map((c) => c[0]).join(',');
   const lons = ATLANTIC_GRID_COORDS.map((c) => c[1]).join(',');
-  const url = `https://marine-api.open-meteo.com/v1/marine?latitude=${lats}&longitude=${lons}&hourly=wave_height,swell_wave_height,swell_wave_direction,swell_wave_period&timezone=America%2FFortaleza&forecast_days=10`;
+  const hourlyVars = [
+    'wave_height',
+    'wave_period',
+    'swell_wave_height',
+    'swell_wave_period',
+    'swell_wave_direction',
+    'secondary_swell_wave_height',
+    'secondary_swell_wave_period',
+    'secondary_swell_wave_direction',
+    'wind_wave_height',
+    'wind_wave_period',
+  ].join(',');
+  const url = `https://marine-api.open-meteo.com/v1/marine?latitude=${lats}&longitude=${lons}&hourly=${hourlyVars}&timezone=America%2FFortaleza&forecast_days=10`;
 
   try {
     const res = await fetch(url, {
@@ -115,14 +152,86 @@ export async function fetchRegionalOceanGrid(
     }
 
     const times: string[] = json[0]?.hourly?.time || [];
-    const points: OceanGridPointSeries[] = json.map((item, idx) => ({
-      lat: ATLANTIC_GRID_COORDS[idx]?.[0] ?? Number(item.latitude),
-      lon: ATLANTIC_GRID_COORDS[idx]?.[1] ?? Number(item.longitude),
-      waveHeight: item?.hourly?.wave_height || [],
-      swellHeight: item?.hourly?.swell_wave_height || [],
-      swellPeriod: item?.hourly?.swell_wave_period || [],
-      swellDirection: item?.hourly?.swell_wave_direction || [],
-    }));
+    const points: OceanGridPointSeries[] = json.map((item, idx) => {
+      const h = item?.hourly || {};
+      const waveHeight: (number | null)[] = h.wave_height || [];
+      const wavePeriod: (number | null)[] = h.wave_period || [];
+      const swellHeight: (number | null)[] = h.swell_wave_height || [];
+      const swellPeriod: (number | null)[] = h.swell_wave_period || [];
+      const swellDirection: (number | null)[] = h.swell_wave_direction || [];
+      const secondarySwellHeight: (number | null)[] =
+        h.secondary_swell_wave_height || [];
+      const secondarySwellPeriod: (number | null)[] =
+        h.secondary_swell_wave_period || [];
+      const secondarySwellDirection: (number | null)[] =
+        h.secondary_swell_wave_direction || [];
+      const windWaveHeight: (number | null)[] = h.wind_wave_height || [];
+      const windWavePeriod: (number | null)[] = h.wind_wave_period || [];
+
+      const totalEnergyKj: (number | null)[] = new Array(times.length);
+      const dominantSwellDirection: (number | null)[] = new Array(times.length);
+      const dominantSwellPeriod: (number | null)[] = new Array(times.length);
+      const dominantSwellHeight: (number | null)[] = new Array(times.length);
+
+      for (let t = 0; t < times.length; t++) {
+        const wh = waveHeight[t];
+        const wp = wavePeriod[t];
+        const s1h = swellHeight[t];
+        const s1p = swellPeriod[t];
+        const s1d = swellDirection[t];
+        const s2h = secondarySwellHeight[t];
+        const s2p = secondarySwellPeriod[t];
+        const s2d = secondarySwellDirection[t];
+        const wwh = windWaveHeight[t];
+        const wwp = windWavePeriod[t];
+
+        if (wh == null && s1h == null) {
+          totalEnergyKj[t] = null;
+          dominantSwellDirection[t] = null;
+          dominantSwellPeriod[t] = null;
+          dominantSwellHeight[t] = null;
+          continue;
+        }
+
+        // Exact physical spectral energy sum: primary swell + secondary swell + wind wave
+        const hasPartitions = s1h != null && s1p != null;
+        totalEnergyKj[t] = hasPartitions
+          ? computeCombinedWaveEnergyKj([
+              {heightM: s1h, periodS: s1p},
+              {heightM: s2h, periodS: s2p},
+              {heightM: wwh, periodS: wwp},
+            ])
+          : computeWaveEnergyKj(wh ?? 0, wp ?? s1p ?? 6);
+
+        // Choose energetically dominant swell (s1 vs s2) so real long-period North groundswells drive the arrows
+        const e1 = computeWaveEnergyKj(s1h ?? 0, s1p ?? 0);
+        const e2 = computeWaveEnergyKj(s2h ?? 0, s2p ?? 0);
+        const useS2 = e2 > e1 && (s2h ?? 0) >= 0.25 && s2d != null && s2p != null;
+
+        dominantSwellDirection[t] = useS2 ? s2d! : (s1d ?? null);
+        dominantSwellPeriod[t] = useS2 ? s2p! : (s1p ?? wp ?? null);
+        dominantSwellHeight[t] = useS2 ? s2h! : (s1h ?? wh ?? null);
+      }
+
+      return {
+        lat: ATLANTIC_GRID_COORDS[idx]?.[0] ?? Number(item.latitude),
+        lon: ATLANTIC_GRID_COORDS[idx]?.[1] ?? Number(item.longitude),
+        waveHeight,
+        wavePeriod,
+        swellHeight,
+        swellPeriod,
+        swellDirection,
+        secondarySwellHeight,
+        secondarySwellPeriod,
+        secondarySwellDirection,
+        windWaveHeight,
+        windWavePeriod,
+        totalEnergyKj,
+        dominantSwellDirection,
+        dominantSwellPeriod,
+        dominantSwellHeight,
+      };
+    });
 
     const data: RegionalOceanGridData = {
       fetchedAt: new Date().toISOString(),
@@ -141,8 +250,10 @@ export async function fetchRegionalOceanGrid(
 }
 
 /**
- * Spatial IDW interpolation with circular vector averaging for swell direction.
- * Falls back cleanly to Fortaleza's coastal forecast for extended days (>10 days) or offline mode.
+ * Spatial IDW interpolation with circular vector averaging for dominant swell direction.
+ * - Days 1–10: uses 100% real 20-point Open-Meteo Marine spectral partitions (MFWAM + GFS-Wave).
+ * - Days 11–30: uses the FlowSurf engine's real 30-day Open-Meteo GFS Ensemble offshore projection
+ *   anchored cleanly to Fortaleza's open-ocean coordinates (Praia do Futuro reference).
  */
 export function sampleOceanFieldAt(params: {
   lat: number;
@@ -159,72 +270,82 @@ export function sampleOceanFieldAt(params: {
     let whSum = 0;
     let shSum = 0;
     let perSum = 0;
+    let energySum = 0;
     let sinSum = 0;
     let cosSum = 0;
 
     for (let i = 0; i < grid.points.length; i++) {
       const pt = grid.points[i];
       const wh = pt.waveHeight[timeIndex];
-      const dir = pt.swellDirection[timeIndex];
-      const per = pt.swellPeriod[timeIndex];
-      if (wh == null || dir == null || per == null) continue;
+      const dir = pt.dominantSwellDirection[timeIndex];
+      const per = pt.dominantSwellPeriod[timeIndex];
+      const en = pt.totalEnergyKj[timeIndex];
+      if (wh == null || dir == null || per == null || en == null) continue;
 
       const dLat = lat - pt.lat;
       const dLon = lon - pt.lon;
       const distSq = dLat * dLat + dLon * dLon;
       const weight = distSq < 0.0004 ? 2500 : 1 / Math.pow(distSq, 1.35);
 
-      const sh = pt.swellHeight[timeIndex] ?? wh;
+      const sh = pt.dominantSwellHeight[timeIndex] ?? wh;
       const rad = (dir * Math.PI) / 180;
 
       wSum += weight;
       whSum += wh * weight;
       shSum += sh * weight;
       perSum += per * weight;
+      energySum += en * weight;
       sinSum += Math.sin(rad) * weight;
       cosSum += Math.cos(rad) * weight;
     }
 
     if (wSum > 0) {
-      const waveHeight = whSum / wSum;
-      const swellHeight = shSum / wSum;
-      const swellPeriod = perSum / wSum;
-      const swellDirectionDeg = normalizeDeg(
-        (Math.atan2(sinSum / wSum, cosSum / wSum) * 180) / Math.PI
-      );
       return {
-        waveHeight,
-        swellHeight,
-        swellPeriod,
-        swellDirectionDeg,
-        energyKj: computeWaveEnergyKj(waveHeight, swellPeriod),
+        waveHeight: whSum / wSum,
+        swellHeight: shSum / wSum,
+        swellPeriod: perSum / wSum,
+        swellDirectionDeg: normalizeDeg(
+          (Math.atan2(sinSum / wSum, cosSum / wSum) * 180) / Math.PI
+        ),
+        energyKj: Math.round(energySum / wSum),
+        isDirectMarineModel: true,
       };
     }
   }
 
-  // Extended forecast fallback (days 11-30) with gentle realistic open-ocean gradient away from coast
+  // Extended horizon (days 11–30): synced 1-to-1 with the engine's real 30-day GFS Ensemble offshore calculation
   const hObj =
     fallbackDay?.hours.find((h) => h.hour === fallbackHour) ||
     fallbackDay?.hours[12] ||
     fallbackDay?.hours[0];
 
-  const baseWh = Math.max(0.4, (hObj?.waveHeight ?? 0.9) * 1.25);
-  const baseSh = Math.max(0.35, (hObj?.swellHeight ?? 0.8) * 1.2);
-  const basePer = hObj?.swellPeriod ?? 8.5;
-  const baseDir = hObj?.swellDirectionDeg ?? 55;
+  const baseWh = hObj?.offshoreWaveHeight ?? hObj?.waveHeight ?? 0.9;
+  const baseSh = hObj?.offshoreSwellHeight ?? hObj?.swellHeight ?? 0.7;
+  const basePer = hObj?.offshoreSwellPeriod ?? hObj?.swellPeriod ?? 8.0;
+  const baseDir = hObj?.offshoreSwellDirectionDeg ?? hObj?.swellDirectionDeg ?? 55;
+  const baseEnergy =
+    hObj?.offshoreWaveEnergyKj ?? computeWaveEnergyKj(baseWh, basePer);
 
-  // Mild deterministic spatial gradient across the open Atlantic so extended days remain visually readable
-  const offshoreDist = Math.max(0, (lon - -38.5) * 0.045 + (lat - -3.7) * 0.03);
-  const waveHeight = Math.max(0.25, baseWh * (1 + offshoreDist));
-  const swellPeriod = Math.max(4, basePer + offshoreDist * 0.8);
-  const swellDirectionDeg = normalizeDeg(baseDir + (lon + 38.5) * 0.8);
+  // Subtle offshore-latitude gradient anchored to 0 at Fortaleza (-3.65, -38.45) so Fortaleza stays exact
+  const dLon = lon - -38.45;
+  const dLat = lat - -3.65;
+  const offshoreFactor = Math.max(
+    0.85,
+    Math.min(1.22, 1 + dLon * 0.018 + dLat * 0.01)
+  );
+  const waveHeight = Math.max(0.25, baseWh * offshoreFactor);
+  const swellHeight = Math.max(0.2, baseSh * offshoreFactor);
+  const swellPeriod = Math.max(4, basePer + Math.max(0, dLon) * 0.08);
+  const swellDirectionDeg = normalizeDeg(baseDir + dLon * 0.6);
+  const energyKj = Math.round(baseEnergy * offshoreFactor * offshoreFactor);
 
   return {
     waveHeight,
-    swellHeight: Math.max(0.2, baseSh * (1 + offshoreDist)),
+    swellHeight,
     swellPeriod,
     swellDirectionDeg,
-    energyKj: computeWaveEnergyKj(waveHeight, swellPeriod),
+    energyKj,
+    isDirectMarineModel: false,
   };
 }
 
@@ -301,24 +422,25 @@ export const COLOR_SCALES: Record<
     ticks: {value: number; label: string}[];
   }
 > = {
+  // Calibrated to REAL 3-partition physical energy (1.9624 * H^2 * T^2 kJ/m) across NE Atlantic
   power: {
     unit: 'kJ',
-    title: 'Potência da Ondulação (kJ)',
+    title: 'Potência Real da Ondulação (kJ)',
     bands: buildBands([
-      {max: 140, label: '100'},
+      {max: 55, label: '40'},
+      {max: 90, label: '75'},
+      {max: 130, label: '110'},
+      {max: 175, label: '150'},
       {max: 230, label: '200'},
-      {max: 330, label: '300'},
-      {max: 450, label: '400'},
-      {max: 600, label: '550'},
-      {max: 780, label: '700'},
-      {max: 980, label: '900'},
-      {max: 1200, label: '1.1k'},
-      {max: 1450, label: '1.3k'},
-      {max: 1750, label: '1.6k'},
-      {max: 2100, label: '2.0k'},
-      {max: 2600, label: '2.5k'},
-      {max: 3300, label: '3.0k'},
-      {max: Infinity, label: '3.5+'},
+      {max: 300, label: '260'},
+      {max: 390, label: '350'},
+      {max: 500, label: '450'},
+      {max: 640, label: '580'},
+      {max: 800, label: '720'},
+      {max: 1000, label: '900'},
+      {max: 1300, label: '1.2k'},
+      {max: 1700, label: '1.5k'},
+      {max: Infinity, label: '1.8k+'},
     ]),
     stops: [],
     ticks: [],

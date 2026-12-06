@@ -421,7 +421,7 @@ export default function App() {
         </a>
 
         {/* Zone 2: 3 concise single-line text navigation links */}
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-zinc-600 dark:text-zinc-400">
+        <nav className="hidden md:flex items-center gap-3 text-[15px] font-medium text-zinc-600 dark:text-zinc-400">
           {(
             [
               {id: 'inicio', label: 'Início'},
@@ -432,10 +432,10 @@ export default function App() {
             <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
-              className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 ${
+              className={`px-4 py-2 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === item.id
-                  ? 'text-zinc-950 dark:text-white border-zinc-900 dark:border-zinc-200 font-semibold'
-                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white border-transparent'
+                  ? 'bg-zinc-900 text-[#faf7f2] dark:bg-zinc-100 dark:text-zinc-950 font-semibold'
+                  : 'text-zinc-700 dark:text-zinc-300 hover:bg-[#ebe4d8] dark:hover:bg-zinc-800 hover:text-zinc-950 dark:hover:text-white'
               }`}
             >
               {item.label}
@@ -1294,7 +1294,7 @@ export default function App() {
       {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
         aria-label="Navegação principal mobile"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#f7f3eb] dark:bg-[#1e2024] border-t border-[#ded6c6] dark:border-zinc-800 grid grid-cols-3 items-center px-2"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[72px] bg-[#f7f3eb] dark:bg-[#1e2024] border-t border-[#ded6c6] dark:border-zinc-800 grid grid-cols-3 items-center gap-1.5 px-3 py-1.5"
       >
         {(
           [
@@ -1315,14 +1315,14 @@ export default function App() {
                 setActiveTab(id);
                 window.scrollTo({top: 0, behavior: 'smooth'});
               }}
-              className={`min-h-[48px] flex flex-col items-center justify-center rounded-lg transition-colors cursor-pointer ${
+              className={`min-h-[56px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 isActive
-                  ? 'text-zinc-950 dark:text-white font-semibold'
+                  ? 'bg-zinc-900/8 dark:bg-white/10 text-zinc-950 dark:text-white font-semibold'
                   : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
               }`}
             >
-              <Icon className="w-5 h-5" />
-              <span className="text-[10px] tracking-tight mt-1 whitespace-nowrap">
+              <Icon className="w-6 h-6" />
+              <span className="text-xs tracking-tight mt-1 whitespace-nowrap">
                 {label}
               </span>
             </button>

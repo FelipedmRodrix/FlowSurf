@@ -425,8 +425,8 @@ export default function App() {
           {(
             [
               {id: 'inicio', label: 'Início'},
-              {id: 'previsao', label: 'Previsão'},
               {id: 'mapa', label: 'Mapa'},
+              {id: 'previsao', label: 'Previsão'},
             ] as {id: NavTab; label: string}[]
           ).map((item) => (
             <button
@@ -1299,8 +1299,8 @@ export default function App() {
         {(
           [
             {id: 'inicio', label: 'Início', icon: Home},
-            {id: 'previsao', label: 'Previsão', icon: Calendar},
             {id: 'mapa', label: 'Mapa', icon: MapIcon},
+            {id: 'previsao', label: 'Previsão', icon: Calendar},
           ] as {
             id: NavTab;
             label: string;

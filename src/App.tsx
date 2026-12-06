@@ -175,6 +175,25 @@ export default function App() {
     return () => window.removeEventListener('resize', updateDateScrollArrows);
   }, [spotForecast, overviewForecasts, updateDateScrollArrows]);
 
+  // Sync exact live viewport height (--app-vh) on iOS Safari / standalone PWA so the bottom nav stays glued flush to the bottom edge
+  useEffect(() => {
+    const syncViewportHeight = () => {
+      const h = Math.round(window.innerHeight);
+      if (h > 200) {
+        document.documentElement.style.setProperty('--app-vh', `${h}px`);
+      }
+    };
+    syncViewportHeight();
+    window.addEventListener('resize', syncViewportHeight);
+    window.addEventListener('orientationchange', syncViewportHeight);
+    window.visualViewport?.addEventListener('resize', syncViewportHeight);
+    return () => {
+      window.removeEventListener('resize', syncViewportHeight);
+      window.removeEventListener('orientationchange', syncViewportHeight);
+      window.visualViewport?.removeEventListener('resize', syncViewportHeight);
+    };
+  }, []);
+
   // Sync theme with <html> class and <meta name="theme-color">
   useEffect(() => {
     const root = document.documentElement;
@@ -1319,9 +1338,9 @@ export default function App() {
       <nav
         aria-label="Navegação principal mobile"
         style={{
-          paddingBottom: 'calc(0.375rem + env(safe-area-inset-bottom))',
+          paddingBottom: 'max(0.375rem, calc(env(safe-area-inset-bottom) - 0.75rem))',
         }}
-        className="md:hidden shrink-0 z-40 bg-[#f7f3eb] dark:bg-[#1e2024] border-t border-[#ded6c6] dark:border-zinc-800 grid grid-cols-3 items-center gap-1.5 px-3 pt-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
+        className="md:hidden shrink-0 z-40 bg-[#f7f3eb] dark:bg-[#1e2024] border-t border-[#ded6c6] dark:border-zinc-800 grid grid-cols-3 items-center gap-1.5 px-3 pt-1 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
       >
         {(
           [
@@ -1342,14 +1361,14 @@ export default function App() {
                 setActiveTab(id);
                 scrollAppToTop(false);
               }}
-              className={`min-h-[56px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
+              className={`min-h-[46px] py-1 flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 isActive
                   ? 'bg-zinc-900/8 dark:bg-white/10 text-zinc-950 dark:text-white font-semibold'
                   : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
               }`}
             >
-              <Icon className="w-6 h-6" />
-              <span className="text-xs tracking-tight mt-1 whitespace-nowrap">
+              <Icon className="w-5 h-5" />
+              <span className="text-[11px] leading-tight tracking-tight mt-0.5 whitespace-nowrap">
                 {label}
               </span>
             </button>

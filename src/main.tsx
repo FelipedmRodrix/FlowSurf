@@ -4,8 +4,8 @@ import {registerSW} from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 
-// Clean up any stale service worker cache from older builds that could serve a white screen on GitHub Pages
-const SW_CLEAN_VERSION = 'flowsurf_sw_clean_v8';
+// Clean up any stale service worker cache from older builds so iOS PWA always gets latest layout
+const SW_CLEAN_VERSION = 'flowsurf_sw_clean_v9';
 try {
   if (
     typeof window !== 'undefined' &&
@@ -27,6 +27,16 @@ try {
   }
 } catch {
   // ignore storage errors
+}
+
+// Automatically reload once when a newly deployed Service Worker takes control on mobile PWA
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  let hasReloadedForSw = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hasReloadedForSw) return;
+    hasReloadedForSw = true;
+    window.location.reload();
+  });
 }
 
 // Register Service Worker safely

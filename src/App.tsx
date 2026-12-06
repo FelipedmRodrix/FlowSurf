@@ -772,17 +772,14 @@ export default function App() {
 
                 const chipTitle =
                   idx === 0
-                    ? 'Hoje'
+                    ? `Hoje · ${d.summary.dateFormatted}`
                     : idx === 1
-                      ? 'Amanhã'
+                      ? `Amanhã · ${d.summary.dateFormatted}`
                       : `${d.summary.dateFormatted} ${firstWordOfDay}`;
                 const waveMetricText = `${peakNorthWaveHeight
                   .toFixed(1)
                   .replace('.', ',')}m · ${peakNorthEnergyKj}kJ`;
-                const chipSubtitle =
-                  idx === 0 || idx === 1
-                    ? `${d.summary.dateFormatted} · ${swellTier.label}`
-                    : `${swellTier.label} (${waveMetricText})`;
+                const chipSubtitle = `${swellTier.label} (${waveMetricText})`;
 
                 return (
                   <button
@@ -1062,7 +1059,10 @@ export default function App() {
                         </span>
                       </div>
                       <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
-                        Período {selectedSpotHourData.swellPeriod.toFixed(0)}s ·{' '}
+                        <span className="font-mono">
+                          {selectedSpotHourData.waveEnergyKj} kJ
+                        </span>{' '}
+                        · {selectedSpotHourData.swellPeriod.toFixed(0)}s ·{' '}
                         {selectedSpotHourData.analysis?.swell.seaState ===
                         'Limpo'
                           ? 'Mar limpo'

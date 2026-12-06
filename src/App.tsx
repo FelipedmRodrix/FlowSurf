@@ -531,14 +531,38 @@ export default function App() {
         )}
       </div>
 
-      {/* Sub-header Workspace Toolbar: Cache Status, Last Update Timestamp & Single Icon Theme Toggle */}
-      <div className="bg-[#ebe4d8] dark:bg-[#1b1d21] border-b border-[#ded6c6] dark:border-zinc-800 px-4 sm:px-6 py-2">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          {/* Cache & Last Updated Status */}
-          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+      {/* Sub-header Workspace Toolbar: Theme Toggle on the left + Compact Status Text on the right */}
+      <div className="bg-[#ebe4d8] dark:bg-[#1b1d21] border-b border-[#ded6c6] dark:border-zinc-800 px-4 sm:px-6 py-1.5">
+        <div className="max-w-7xl mx-auto flex items-center gap-2.5">
+          {/* Single Icon-Only Theme Toggle Button */}
+          <button
+            onClick={() =>
+              setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+            }
+            className="min-h-[32px] min-w-[32px] p-1.5 rounded-lg bg-[#faf7f2] dark:bg-[#22252a] border border-[#dcd3c2] dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-[#e5dec9] dark:hover:bg-zinc-800 transition-colors cursor-pointer flex items-center justify-center shrink-0"
+            aria-label={
+              theme === 'dark'
+                ? 'Mudar para modo claro (Bege Sólido)'
+                : 'Mudar para modo escuro (Cinza Chumbo)'
+            }
+            title={
+              theme === 'dark'
+                ? 'Mudar para modo claro (Bege Sólido)'
+                : 'Mudar para modo escuro (Cinza Chumbo)'
+            }
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4 text-zinc-200" />
+            ) : (
+              <Moon className="w-4 h-4 text-zinc-700" />
+            )}
+          </button>
+
+          {/* Cache & Last Updated Status right beside the theme toggle */}
+          <div className="flex-1 min-w-0 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] sm:text-xs leading-tight text-zinc-600 dark:text-zinc-400">
             {!isOnline || cacheReason === 'offline' ? (
               <span className="text-zinc-800 dark:text-zinc-200 font-medium">
-                Modo Offline — Dados Exibidos do Cache Local
+                Modo Offline — Cache Local
               </span>
             ) : isFromCache ? (
               <span>
@@ -550,38 +574,12 @@ export default function App() {
 
             <span aria-hidden="true">·</span>
 
-            <span className="font-mono">
+            <span className="font-mono whitespace-nowrap">
               Última atualização:{' '}
               <strong className="text-zinc-900 dark:text-zinc-200 font-semibold">
                 {lastUpdatedIso ? formatTimestampPtBr(lastUpdatedIso) : '--:--'}
               </strong>
             </span>
-          </div>
-
-          {/* Single Icon-Only Theme Toggle Button */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() =>
-                setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
-              }
-              className="min-h-[34px] min-w-[34px] p-1.5 rounded-lg bg-[#faf7f2] dark:bg-[#22252a] border border-[#dcd3c2] dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-[#e5dec9] dark:hover:bg-zinc-800 transition-colors cursor-pointer flex items-center justify-center shrink-0"
-              aria-label={
-                theme === 'dark'
-                  ? 'Mudar para modo claro (Bege Sólido)'
-                  : 'Mudar para modo escuro (Cinza Chumbo)'
-              }
-              title={
-                theme === 'dark'
-                  ? 'Mudar para modo claro (Bege Sólido)'
-                  : 'Mudar para modo escuro (Cinza Chumbo)'
-              }
-            >
-              {theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-zinc-200" />
-              ) : (
-                <Moon className="w-4 h-4 text-zinc-700" />
-              )}
-            </button>
           </div>
         </div>
       </div>

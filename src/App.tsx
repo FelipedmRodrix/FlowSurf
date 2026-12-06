@@ -693,7 +693,7 @@ export default function App() {
                   (peakNorthWaveHeight >= 1.5 || peakNorthEnergyKj >= 220)
                 ) {
                   swellTier = {
-                    label: 'Mar Gigante',
+                    label: 'Altas Ondas',
                     dotClass: 'bg-red-400',
                     cardClass:
                       'bg-red-900/15 dark:bg-red-950/50 border-red-600/50 dark:border-red-500/50 text-red-950 dark:text-red-100 hover:bg-red-900/25',

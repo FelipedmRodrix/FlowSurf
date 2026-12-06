@@ -735,7 +735,7 @@ export default function App() {
                   peakNorthEnergyKj >= 12
                 ) {
                   swellTier = {
-                    label: 'Fraco / Subindo',
+                    label: 'Fraco / Vale a caída',
                     dotClass: 'bg-zinc-400',
                     cardClass:
                       'bg-white dark:bg-zinc-100 border-zinc-300 dark:border-zinc-300 text-zinc-900 hover:border-zinc-500',

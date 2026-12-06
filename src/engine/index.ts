@@ -84,6 +84,7 @@ export function analyzeHourlyCondition(
 
 export * from './types.ts';
 export * from './math.ts';
+export * from './wavePhysics.ts';
 export * from './spotRules.ts';
 export * from './interpreters.ts';
 export * from './scoring.ts';

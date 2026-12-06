@@ -16,10 +16,11 @@ import {
 } from 'lucide-react';
 import type {DayForecast} from '../types/surf.ts';
 import {
+  FORTALEZA_OFFSHORE_ANCHOR,
   cardinalToPtBr,
   degToCardinal,
   normalizeDeg,
-} from '../engine/math.ts';
+} from '../engine/index.ts';
 import {
   ATLANTIC_GRID_COORDS,
   COLOR_SCALES,
@@ -53,7 +54,7 @@ const FIELD_H = 180;
 const HOUR_SLOTS = [6, 12, 18] as const;
 
 const FORTALEZA_COORDS = {lat: -3.72, lon: -38.52} as const;
-const FORTALEZA_OFFSHORE_COORDS = {lat: -3.55, lon: -38.35} as const;
+const FORTALEZA_OFFSHORE_COORDS = FORTALEZA_OFFSHORE_ANCHOR;
 
 function lonToX(lon: number): number {
   return (

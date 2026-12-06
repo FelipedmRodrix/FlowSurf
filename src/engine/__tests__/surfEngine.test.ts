@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   SPOT_RULES,
   analyzeHourlyCondition,
+  analyzeOffshoreSpectrum,
   angleDiff,
   buildHourlyTimelineRanking,
   computeCalibrationStats,
@@ -15,8 +16,10 @@ import {
   interpretWind,
   isAngleInSector,
   listSpotRuleConfigs,
+  projectNearshoreSpectrum,
   rankSpotsAtHour,
 } from '../index.ts';
+import {FORTALEZA_SPOTS} from '../../data/fortalezaSpots.ts';
 import type {MeteorologicalHourInput} from '../types.ts';
 
 function makeBaseInput(
@@ -445,4 +448,31 @@ test('12. Real deep-water linear wave energy (1.9624 * H^2 * T^2) distinguishes 
     {heightM: 1.16, periodS: 4.05},
   ]);
   assert.ok(combinedKj >= 95 && combinedKj <= 108, `Expected ~101 kJ, got ${combinedKj}`);
+});
+
+test('13. Unified wavePhysics keeps Map offshore spectrum and Início nearshore projection 100% aligned', () => {
+  // Real Fortaleza Open-Meteo scenario (2026-12-09 12:00):
+  // s1 = short ENE chop 0.88m @ 4.95s (78°), s2 = real North groundswell 0.48m @ 11.15s (358°), ww = 0.72m @ 3.25s
+  const partitions = {
+    totalWaveHeightM: 1.34,
+    totalWavePeriodS: 6.45,
+    swell1: {heightM: 0.88, periodS: 4.95, dirDeg: 78},
+    swell2: {heightM: 0.48, periodS: 11.15, dirDeg: 358},
+    windWave: {heightM: 0.72, periodS: 3.25, dirDeg: 95},
+  };
+
+  const offshore = analyzeOffshoreSpectrum(partitions);
+  assert.equal(offshore.isSecondarySwellDominant, true);
+  assert.equal(offshore.dominantSwellDirDeg, 358);
+  assert.equal(offshore.dominantSwellPeriodS, 11.2);
+  assert.ok(offshore.totalEnergyKj >= 100 && offshore.totalEnergyKj <= 112);
+
+  const lesteOeste = FORTALEZA_SPOTS.find((s) => s.id === 'leste-oeste')!;
+  const nearshore = projectNearshoreSpectrum(partitions, 1.6, lesteOeste);
+  // Both Map and Início identify the real North 358° swell as dominant and do NOT falsely shadow it
+  assert.equal(nearshore.dominantSwellDirDeg, 358);
+  assert.equal(nearshore.isShadowedByMucuripe, false);
+  assert.ok(nearshore.nearshoreCleanSwellEnergyKj > 0);
+  assert.ok(nearshore.nearshoreTotalEnergyKj >= nearshore.nearshoreCleanSwellEnergyKj);
+  assert.ok(nearshore.nearshoreTotalEnergyKj <= offshore.totalEnergyKj);
 });

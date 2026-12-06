@@ -1,8 +1,9 @@
 import {
-  computeCombinedWaveEnergyKj,
+  FORTALEZA_OFFSHORE_ANCHOR,
+  analyzeOffshoreSpectrum,
   computeWaveEnergyKj,
   normalizeDeg,
-} from '../engine/math.ts';
+} from '../engine/index.ts';
 import type {DayForecast} from '../types/surf.ts';
 
 export type SwellMapMetric = 'height' | 'power' | 'period';
@@ -69,7 +70,7 @@ export const ATLANTIC_GRID_COORDS: readonly [number, number][] = [
   [-2.5, -39.0],
   [-2.5, -35.0],
   [-2.5, -30.5],
-  [-3.65, -38.45], // Coastal anchor directly off Fortaleza/CE
+  [FORTALEZA_OFFSHORE_ANCHOR.lat, FORTALEZA_OFFSHORE_ANCHOR.lon], // Coastal anchor directly off Fortaleza/CE
   [-4.5, -36.5],
   [-5.2, -34.2],
   [-5.2, -30.5],
@@ -193,24 +194,19 @@ export async function fetchRegionalOceanGrid(
           continue;
         }
 
-        // Exact physical spectral energy sum: primary swell + secondary swell + wind wave
-        const hasPartitions = s1h != null && s1p != null;
-        totalEnergyKj[t] = hasPartitions
-          ? computeCombinedWaveEnergyKj([
-              {heightM: s1h, periodS: s1p},
-              {heightM: s2h, periodS: s2p},
-              {heightM: wwh, periodS: wwp},
-            ])
-          : computeWaveEnergyKj(wh ?? 0, wp ?? s1p ?? 6);
+        // Single canonical engine function (shared 1-to-1 with Início and Previsão)
+        const spectrum = analyzeOffshoreSpectrum({
+          totalWaveHeightM: wh,
+          totalWavePeriodS: wp,
+          swell1: {heightM: s1h, periodS: s1p, dirDeg: s1d},
+          swell2: {heightM: s2h, periodS: s2p, dirDeg: s2d},
+          windWave: {heightM: wwh, periodS: wwp, dirDeg: null},
+        });
 
-        // Choose energetically dominant swell (s1 vs s2) so real long-period North groundswells drive the arrows
-        const e1 = computeWaveEnergyKj(s1h ?? 0, s1p ?? 0);
-        const e2 = computeWaveEnergyKj(s2h ?? 0, s2p ?? 0);
-        const useS2 = e2 > e1 && (s2h ?? 0) >= 0.25 && s2d != null && s2p != null;
-
-        dominantSwellDirection[t] = useS2 ? s2d! : (s1d ?? null);
-        dominantSwellPeriod[t] = useS2 ? s2p! : (s1p ?? wp ?? null);
-        dominantSwellHeight[t] = useS2 ? s2h! : (s1h ?? wh ?? null);
+        totalEnergyKj[t] = spectrum.totalEnergyKj;
+        dominantSwellDirection[t] = spectrum.dominantSwellDirDeg;
+        dominantSwellPeriod[t] = spectrum.dominantSwellPeriodS;
+        dominantSwellHeight[t] = spectrum.dominantSwellHeightM;
       }
 
       return {

@@ -1,10 +1,11 @@
 import {FORTALEZA_SPOTS, getFortalezaSpotById} from '../data/fortalezaSpots.ts';
 import {
   analyzeHourlyCondition,
-  computeCombinedWaveEnergyKj,
+  analyzeOffshoreSpectrum,
   computeWaveEnergyKj,
   formatKnots,
   normalizeDeg,
+  projectNearshoreSpectrum,
 } from '../engine/index.ts';
 import type {
   DailySummary,
@@ -157,227 +158,6 @@ function buildRealTideSeries(rawMslSeries: (number | null | undefined)[]): {
 
     return {height: h, state, slope, isRealModel: isRealFlags[i]};
   });
-}
-
-function computeSpotNearshoreWave(params: {
-  s1Height: number;
-  s1Period: number;
-  s1Dir: number;
-  s2Height: number;
-  s2Period: number;
-  s2Dir: number;
-  wwHeight: number;
-  wwPeriod: number;
-  wwDir: number;
-  tideHeight: number;
-  spot: FortalezaSpot;
-}): {
-  breakingWaveHeight: number;
-  dominantSwellHeight: number;
-  dominantSwellPeriod: number;
-  dominantSwellDirDeg: number;
-  nearshoreWindWaveHeight: number;
-  isShadowedByMucuripe: boolean;
-} {
-  const {
-    s1Height,
-    s1Period,
-    s1Dir,
-    s2Height,
-    s2Period,
-    s2Dir,
-    wwHeight,
-    wwPeriod,
-    wwDir,
-    tideHeight,
-    spot,
-  } = params;
-
-  const transmitComponent = (
-    H: number,
-    T: number,
-    dirDeg: number,
-    isWindWave: boolean
-  ): number => {
-    if (!H || H <= 0.02) return 0;
-    const normDir = dirDeg > 180 ? dirDeg - 360 : dirDeg;
-
-    if (spot.id === 'futuro') {
-      const diff = angleDiff(dirDeg, spot.coastalOrientationDeg);
-      const dirFactor =
-        diff <= 38 ? 1.0 : diff <= 65 ? 0.85 : diff <= 88 ? 0.58 : 0.2;
-      const shoaling = isWindWave
-        ? 0.78
-        : T >= 10.5
-          ? 1.08
-          : T >= 8.0
-            ? 0.96
-            : 0.82;
-      return H * dirFactor * shoaling * spot.exposureFactor;
-    }
-
-    if (spot.id === 'icarai') {
-      // Praia do Icaraí lies west of Barra do Ceará on an open NNE beach break with wide NNW–NE reception
-      if (isWindWave) {
-        return H * (normDir >= 62 ? 0.2 : 0.45);
-      }
-      let dirFactor = 0.14;
-      if (normDir >= -38 && normDir <= 45) {
-        dirFactor = 0.96;
-      } else if (normDir > 45 && normDir <= 60) {
-        dirFactor = T >= 9.5 ? 0.8 : T >= 7.8 ? 0.6 : 0.36;
-      } else if (normDir > 60 && normDir <= 78) {
-        dirFactor = T >= 10.5 ? 0.42 : T >= 8.5 ? 0.26 : 0.12;
-      } else {
-        dirFactor = 0.08;
-      }
-
-      const shoaling =
-        T >= 12.5
-          ? 1.06
-          : T >= 10.0
-            ? 0.98
-            : T >= 8.0
-              ? 0.82
-              : T >= 6.5
-                ? 0.62
-                : 0.44;
-
-      let bathymetryTideFactor = 1.0;
-      if (tideHeight < 0.7) bathymetryTideFactor = 0.82;
-      else if (tideHeight > 2.35) bathymetryTideFactor = 0.8;
-
-      return H * dirFactor * shoaling * bathymetryTideFactor;
-    }
-
-    if (spot.id === 'portao') {
-      if (isWindWave) {
-        return H * (normDir >= 65 ? 0.22 : 0.48);
-      }
-      let dirFactor = 0.22;
-      if (normDir >= -25 && normDir <= 45) {
-        dirFactor = 0.94;
-      } else if (normDir > 45 && normDir <= 62) {
-        dirFactor = T >= 9.5 ? 0.84 : T >= 7.5 ? 0.68 : 0.45;
-      } else if (normDir > 62 && normDir <= 82) {
-        dirFactor = T >= 10.5 ? 0.58 : T >= 8.5 ? 0.42 : 0.24;
-      } else {
-        dirFactor = 0.16;
-      }
-
-      const shoaling =
-        T >= 12.5
-          ? 1.06
-          : T >= 10.0
-            ? 0.98
-            : T >= 8.0
-              ? 0.84
-              : T >= 6.5
-                ? 0.64
-                : 0.46;
-
-      let bathymetryTideFactor = 1.0;
-      if (tideHeight <= 1.4) bathymetryTideFactor = 1.04;
-      else if (tideHeight <= 1.75) bathymetryTideFactor = 0.84;
-      else bathymetryTideFactor = 0.66;
-
-      return H * dirFactor * shoaling * bathymetryTideFactor;
-    }
-
-    if (isWindWave) {
-      if (normDir >= 50) {
-        const leak =
-          spot.id === 'barra-do-ceara'
-            ? 0.1
-            : spot.id === 'leste-oeste'
-              ? 0.06
-              : 0.04;
-        return H * leak;
-      }
-      return H * 0.38;
-    }
-
-    let dirFactor = 0.04;
-    if (normDir >= -35 && normDir <= 40) {
-      dirFactor =
-        spot.id === 'iracema'
-          ? 0.9
-          : spot.id === 'leste-oeste'
-            ? 0.92
-            : 0.9;
-    } else if (normDir > 40 && normDir <= 54) {
-      dirFactor = T >= 10 ? 0.68 : T >= 8.2 ? 0.46 : 0.22;
-      if (spot.id === 'barra-do-ceara') dirFactor *= 1.06;
-    } else if (normDir > 54 && normDir <= 75) {
-      dirFactor = T >= 11.5 ? 0.28 : T >= 9.5 ? 0.16 : 0.07;
-    } else {
-      dirFactor = 0.03;
-    }
-
-    const shoaling =
-      T >= 12.5
-        ? 1.06
-        : T >= 10.0
-          ? 0.96
-          : T >= 8.0
-            ? 0.78
-            : T >= 6.5
-              ? 0.56
-              : 0.4;
-
-    let bathymetryTideFactor = 1.0;
-    if (spot.tideRuleType === 'meia-pra-cima') {
-      if (tideHeight < 1.05) bathymetryTideFactor = 0.76;
-      else if (tideHeight > 2.25) bathymetryTideFactor = 0.82;
-    } else if (spot.tideRuleType === 'meia-pra-baixo') {
-      if (tideHeight <= 1.4) bathymetryTideFactor = 1.04;
-      else if (tideHeight <= 1.75) bathymetryTideFactor = 0.82;
-      else bathymetryTideFactor = 0.64;
-    }
-
-    return H * dirFactor * shoaling * bathymetryTideFactor;
-  };
-
-  const h1Near = transmitComponent(s1Height, s1Period, s1Dir, false);
-  const h2Near = transmitComponent(s2Height, s2Period, s2Dir, false);
-  const hwNear = transmitComponent(wwHeight, wwPeriod, wwDir, true);
-
-  const rawCombined = Math.sqrt(
-    h1Near * h1Near + h2Near * h2Near + hwNear * hwNear
-  );
-  const breakingWaveHeight = Number(Math.max(0.1, rawCombined).toFixed(1));
-
-  // Compare true physical wave energy (E ∝ H^2 * T^2) so real long-period swells properly dominate short chop
-  const e1Near = h1Near * h1Near * Math.pow(Math.max(4, s1Period), 2);
-  const e2Near = h2Near * h2Near * Math.pow(Math.max(4, s2Period), 2);
-
-  const useSecondaryAsDominant = e2Near > e1Near * 1.15 && s2Height > 0.15;
-  const dominantSwellHeight = Number(
-    Math.max(0.1, useSecondaryAsDominant ? h2Near : h1Near).toFixed(1)
-  );
-  const dominantSwellPeriod = Number(
-    (useSecondaryAsDominant ? s2Period : s1Period).toFixed(1)
-  );
-  const dominantSwellDirDeg = Math.round(
-    useSecondaryAsDominant ? s2Dir : s1Dir
-  );
-
-  const normS1 = s1Dir > 180 ? s1Dir - 360 : s1Dir;
-  const shadowCutoffDeg =
-    spot.id === 'portao' ? 75 : spot.id === 'icarai' ? 66 : 55;
-  const isShadowedByMucuripe =
-    spot.id !== 'futuro' &&
-    normS1 > shadowCutoffDeg &&
-    h1Near < s1Height * 0.35;
-
-  return {
-    breakingWaveHeight,
-    dominantSwellHeight,
-    dominantSwellPeriod,
-    dominantSwellDirDeg,
-    nearshoreWindWaveHeight: Number(Math.max(0.05, hwNear).toFixed(1)),
-    isShadowedByMucuripe,
-  };
 }
 
 function evaluateTideFitForSpot(
@@ -1329,19 +1109,23 @@ export async function fetchClientDirectSpotForecast(
     }
 
     const tide = realTideSeries[i];
-    const nearshore = computeSpotNearshoreWave({
-      s1Height,
-      s1Period,
-      s1Dir,
-      s2Height,
-      s2Period,
-      s2Dir,
-      wwHeight,
-      wwPeriod,
-      wwDir,
-      tideHeight: tide.height,
-      spot,
-    });
+    const wavePartitions = {
+      totalWaveHeightM:
+        hasDirectWaveModel && mIdx !== undefined
+          ? (bH.wave_height?.[mIdx] ?? gH?.wave_height?.[mIdx] ?? null)
+          : null,
+      totalWavePeriodS:
+        hasDirectWaveModel && mIdx !== undefined
+          ? (bH.wave_period?.[mIdx] ?? gH?.wave_period?.[mIdx] ?? null)
+          : null,
+      swell1: {heightM: s1Height, periodS: s1Period, dirDeg: s1Dir},
+      swell2: {heightM: s2Height, periodS: s2Period, dirDeg: s2Dir},
+      windWave: {heightM: wwHeight, periodS: wwPeriod, dirDeg: wwDir},
+    };
+
+    // Single unified physics engine (shared 1-to-1 across Início, Previsão, and Mapa)
+    const offshoreSpectrum = analyzeOffshoreSpectrum(wavePartitions);
+    const nearshore = projectNearshoreSpectrum(wavePartitions, tide.height, spot);
 
     const rawOceanCurrent =
       mIdx !== undefined ? bH.ocean_current_velocity?.[mIdx] : null;
@@ -1371,14 +1155,16 @@ export async function fetchClientDirectSpotForecast(
         windSpeedKmh: windSpeed,
         windGustsKmh: windGusts,
         windDirectionDeg,
-        waveHeightM: nearshore.breakingWaveHeight,
-        swellHeightM: nearshore.dominantSwellHeight,
-        windWaveHeightM: nearshore.nearshoreWindWaveHeight,
+        waveHeightM: nearshore.breakingWaveHeightM,
+        swellHeightM: nearshore.dominantSwellHeightM,
+        windWaveHeightM: nearshore.nearshoreWindWaveHeightM,
         windWavePeriodS: Number(wwPeriod.toFixed(1)),
-        swellPeriodS: nearshore.dominantSwellPeriod,
+        swellPeriodS: nearshore.dominantSwellPeriodS,
         swellDirectionDeg: nearshore.dominantSwellDirDeg,
-        offshoreSwellDirectionDeg: Math.round(s1Dir),
-        offshoreSwellPeriodS: s1Period,
+        offshoreSwellDirectionDeg: offshoreSpectrum.dominantSwellDirDeg,
+        offshoreSwellPeriodS: offshoreSpectrum.dominantSwellPeriodS,
+        spectralCleanSwellEnergyKj: nearshore.nearshoreCleanSwellEnergyKj,
+        spectralTotalEnergyKj: nearshore.nearshoreTotalEnergyKj,
         isShadowedByCoast: nearshore.isShadowedByMucuripe,
         tideHeightM: tide.height,
         tideSlopeMPerHour: tide.slope,
@@ -1410,28 +1196,6 @@ export async function fetchClientDirectSpotForecast(
     const isKeyInterval = hour % 3 === 0 || hour === 5 || hour === 17;
     const isDaylight = hour >= 5 && hour <= 18;
 
-    // Unattenuated offshore marine wave state (shared 1-to-1 with the ocean map)
-    const rawOffshoreWaveHeight =
-      hasDirectWaveModel && mIdx !== undefined
-        ? Number(
-            bH.wave_height?.[mIdx] ??
-              gH?.wave_height?.[mIdx] ??
-              Math.sqrt(s1Height * s1Height + s2Height * s2Height + wwHeight * wwHeight)
-          )
-        : Number(
-            Math.sqrt(
-              s1Height * s1Height + s2Height * s2Height + wwHeight * wwHeight
-            ).toFixed(2)
-          );
-    const e1Off = computeWaveEnergyKj(s1Height, s1Period);
-    const e2Off = computeWaveEnergyKj(s2Height, s2Period);
-    const domOffIsS2 = e2Off > e1Off && s2Height >= 0.25;
-    const offshoreWaveEnergyKj = computeCombinedWaveEnergyKj([
-      {heightM: s1Height, periodS: s1Period},
-      {heightM: s2Height, periodS: s2Period},
-      {heightM: wwHeight, periodS: wwPeriod},
-    ]);
-
     const entry: HourlyForecast = {
       timestamp: isoTime,
       dateKey,
@@ -1439,15 +1203,15 @@ export async function fetchClientDirectSpotForecast(
       timeLabel,
       isKeyInterval,
       isDaylight,
-      waveHeight: nearshore.breakingWaveHeight,
-      wavePeriod: nearshore.dominantSwellPeriod,
+      waveHeight: nearshore.breakingWaveHeightM,
+      wavePeriod: nearshore.dominantSwellPeriodS,
       waveDirectionDeg: nearshore.dominantSwellDirDeg,
       waveDirectionCardinal: degToCardinal(nearshore.dominantSwellDirDeg),
-      swellHeight: nearshore.dominantSwellHeight,
-      swellPeriod: nearshore.dominantSwellPeriod,
+      swellHeight: nearshore.dominantSwellHeightM,
+      swellPeriod: nearshore.dominantSwellPeriodS,
       swellDirectionDeg: nearshore.dominantSwellDirDeg,
       swellDirectionCardinal: degToCardinal(nearshore.dominantSwellDirDeg),
-      windWaveHeight: nearshore.nearshoreWindWaveHeight,
+      windWaveHeight: nearshore.nearshoreWindWaveHeightM,
       windWavePeriod: Number(wwPeriod.toFixed(1)),
       windWaveDirectionDeg: Math.round(wwDir),
       windWaveDirectionCardinal: degToCardinal(wwDir),
@@ -1467,11 +1231,11 @@ export async function fetchClientDirectSpotForecast(
       weatherCode,
       waveEnergyKj: analysis.swell.energyKj,
       wavePowerLabel: analysis.swell.powerLabel,
-      offshoreWaveHeight: Number(rawOffshoreWaveHeight.toFixed(2)),
-      offshoreSwellHeight: Number((domOffIsS2 ? s2Height : s1Height).toFixed(2)),
-      offshoreSwellPeriod: Number((domOffIsS2 ? s2Period : s1Period).toFixed(1)),
-      offshoreSwellDirectionDeg: Math.round(domOffIsS2 ? s2Dir : s1Dir),
-      offshoreWaveEnergyKj,
+      offshoreWaveHeight: offshoreSpectrum.combinedWaveHeightM,
+      offshoreSwellHeight: offshoreSpectrum.dominantSwellHeightM,
+      offshoreSwellPeriod: offshoreSpectrum.dominantSwellPeriodS,
+      offshoreSwellDirectionDeg: offshoreSpectrum.dominantSwellDirDeg,
+      offshoreWaveEnergyKj: offshoreSpectrum.totalEnergyKj,
       hasDirectWaveModel,
       qualityScore: analysis.breakdown.legacyScore10,
       score100: analysis.breakdown.finalScore,

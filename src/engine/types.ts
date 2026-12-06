@@ -148,6 +148,10 @@ export interface MeteorologicalHourInput {
   offshoreSwellDirectionDeg?: number | null;
   /** Offshore primary swell period for shadow diagnostics (optional) */
   offshoreSwellPeriodS?: number | null;
+  /** True spectral nearshore energy from clean swell partitions (s1 + s2), computed by wavePhysics */
+  spectralCleanSwellEnergyKj?: number | null;
+  /** True spectral nearshore total energy across all transmitted partitions (s1 + s2 + wind wave) */
+  spectralTotalEnergyKj?: number | null;
   /** Whether coastal geometry (e.g. Ponta do Mucuripe) shadows the offshore swell */
   isShadowedByCoast?: boolean;
   /** Tide height in meters (DHN Mucuripe datum), null if unavailable */

@@ -410,8 +410,16 @@ export function interpretSwell(
     periodClass = 'Curto';
   }
 
-  // Wave energy computed on effective clean swell height using real linear wave theory (1.9624 * H^2 * T^2 kJ/m)
-  const energyKj = computeWaveEnergyKj(effectiveSurfableHeight, period);
+  // Unified spectral wave energy (1.9624 * sum(H_i^2 * T_i^2) kJ/m) from wavePhysics:
+  // When sea is choppy, use clean swell spectral energy so short wind-chop never inflates surfable kJ.
+  const hasSpectralEnergy =
+    isFiniteNumber(input.spectralCleanSwellEnergyKj) &&
+    isFiniteNumber(input.spectralTotalEnergyKj);
+  const energyKj = hasSpectralEnergy
+    ? seaState === 'Muito Mexido' || seaState === 'Mexido'
+      ? Math.round(input.spectralCleanSwellEnergyKj as number)
+      : Math.round(input.spectralTotalEnergyKj as number)
+    : computeWaveEnergyKj(effectiveSurfableHeight, period);
   const powerLabel: 'Potência Fraca' | 'Potência Moderada' | 'Potência Forte' =
     energyKj >= 220
       ? 'Potência Forte'

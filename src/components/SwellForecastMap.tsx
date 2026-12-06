@@ -632,42 +632,28 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
       }
     }
 
-    // Fill crisp stepped iso-bands with subtle darkened contour line along band boundaries
-    for (let py = 0; py < FIELD_H; py++) {
-      for (let px = 0; px < FIELD_W; px++) {
-        const idx = py * FIELD_W + px;
-        const bIdx = bandIndices[idx];
-        const band = bands[bIdx];
-        const isContour =
-          (px + 1 < FIELD_W && bandIndices[idx + 1] !== bIdx) ||
-          (py + 1 < FIELD_H && bandIndices[idx + FIELD_W] !== bIdx);
-
-        const p4 = idx * 4;
-        if (isContour) {
-          pixels[p4] = Math.round(band.r * 0.72);
-          pixels[p4 + 1] = Math.round(band.g * 0.72);
-          pixels[p4 + 2] = Math.round(band.b * 0.72);
-        } else {
-          pixels[p4] = band.r;
-          pixels[p4 + 1] = band.g;
-          pixels[p4 + 2] = band.b;
-        }
-        pixels[p4 + 3] = 255;
-      }
+    // Fill clean edge-to-edge oceanographic color bands (matching Surfguru clarity)
+    for (let idx = 0; idx < FIELD_W * FIELD_H; idx++) {
+      const band = bands[bandIndices[idx]];
+      const p4 = idx * 4;
+      pixels[p4] = band.r;
+      pixels[p4 + 1] = band.g;
+      pixels[p4 + 2] = band.b;
+      pixels[p4 + 3] = 255;
     }
 
     offCtx.putImageData(imgData, 0, 0);
 
-    // Draw crisp ocean iso-band map
+    // Draw clean ocean color field
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(offCanvas, 0, 0, VIEW_W, VIEW_H);
 
-    // Draw crisp directional swell arrows over the ocean grid (pointing in swell TRAVEL direction)
-    const cols = 11;
-    const rows = 10;
+    // Draw sleek crisp black swell direction arrows (filled arrowhead, Surfguru style)
+    const cols = 12;
+    const rows = 11;
     const cellW = VIEW_W / cols;
     const cellH = VIEW_H / rows;
 
@@ -695,45 +681,42 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
         const dx = Math.sin(travelRad);
         const dy = -Math.cos(travelRad);
 
-        // Scale arrow length subtly by wave height/energy for intuitive momentum reading
-        const len = Math.max(11.5, Math.min(18.5, 9.5 + cell.waveHeight * 3.0));
+        const len = Math.max(10.5, Math.min(16, 9 + cell.waveHeight * 2.5));
         const half = len * 0.5;
         const x1 = cx - dx * half;
         const y1 = cy - dy * half;
         const x2 = cx + dx * half;
         const y2 = cy + dy * half;
 
-        const headLen = 5.8;
-        const headAngle = 0.5;
+        const headLen = 5.2;
+        const headHalfW = 2.6;
         const angle = Math.atan2(y2 - y1, x2 - x1);
-        const hx1 = x2 - headLen * Math.cos(angle - headAngle);
-        const hy1 = y2 - headLen * Math.sin(angle - headAngle);
-        const hx2 = x2 - headLen * Math.cos(angle + headAngle);
-        const hy2 = y2 - headLen * Math.sin(angle + headAngle);
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+        const baseX = x2 - headLen * cosA;
+        const baseY = y2 - headLen * sinA;
+        const lx = baseX - headHalfW * sinA;
+        const ly = baseY + headHalfW * cosA;
+        const rx = baseX + headHalfW * sinA;
+        const ry = baseY - headHalfW * cosA;
 
-        // High-contrast light halo so arrows stay sharp over dark navy AND bright yellow/lime
+        // Clean solid dark shaft
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.lineWidth = 1.35;
         ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-        ctx.lineWidth = 3.6;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.moveTo(hx1, hy1);
-        ctx.lineTo(x2, y2);
-        ctx.lineTo(hx2, hy2);
+        ctx.lineTo(baseX, baseY);
         ctx.stroke();
 
-        // Sharp dark ink arrow shaft & head
-        ctx.strokeStyle = '#090d16';
-        ctx.lineWidth = 1.75;
+        // Crisp filled triangular arrowhead
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
         ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.moveTo(hx1, hy1);
-        ctx.lineTo(x2, y2);
-        ctx.lineTo(hx2, hy2);
-        ctx.stroke();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(lx, ly);
+        ctx.lineTo(rx, ry);
+        ctx.closePath();
+        ctx.fill();
       }
     }
 
@@ -771,10 +754,10 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
     return ((fortalezaBandIdx + 0.5) / count) * 100;
   }, [fortalezaBandIdx, metric]);
 
-  const landFill = theme === 'dark' ? '#1f2329' : '#f5f1e8';
-  const landStroke = theme === 'dark' ? '#52525b' : '#475569';
-  const borderStroke = theme === 'dark' ? '#3f3f46' : '#a8a29e';
-  const stateLabelColor = theme === 'dark' ? '#a1a1aa' : '#52525b';
+  const landFill = theme === 'dark' ? '#1f2329' : '#ffffff';
+  const landStroke = theme === 'dark' ? '#52525b' : '#334155';
+  const borderStroke = theme === 'dark' ? '#3f3f46' : '#64748b';
+  const stateLabelColor = theme === 'dark' ? '#a1a1aa' : '#334155';
 
   const scaleMeta = COLOR_SCALES[metric];
 
@@ -1093,26 +1076,35 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
               <div className="w-0 h-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent border-t-zinc-900 dark:border-t-zinc-100" />
             </div>
 
-            <div className="h-7 rounded-md overflow-hidden border border-black/20 dark:border-white/20 grid grid-cols-9 divide-x divide-black/15">
+            <div
+              className="h-7 rounded-md overflow-hidden border border-black/15 dark:border-white/15 grid"
+              style={{
+                gridTemplateColumns: `repeat(${scaleMeta.bands.length}, minmax(0, 1fr))`,
+              }}
+            >
               {scaleMeta.bands.map((band, idx) => {
                 const isFortBand = idx === fortalezaBandIdx;
+                // On narrow mobile screens, keep labels crisp without crowding
+                const showLabelOnMobile = idx % 2 === 0 || idx === scaleMeta.bands.length - 1;
                 return (
                   <div
                     key={band.label}
-                    className={`flex items-center justify-center text-[9.5px] sm:text-[11px] font-mono font-bold tabular-nums transition-shadow ${
+                    className={`flex items-center justify-center text-[8.5px] sm:text-[10px] font-mono font-bold tabular-nums ${
                       band.darkText
                         ? 'text-zinc-950'
                         : 'text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.65)]'
                     } ${
                       isFortBand
-                        ? 'ring-2 ring-inset ring-white/95 dark:ring-zinc-950'
+                        ? 'ring-2 ring-inset ring-zinc-950 dark:ring-white'
                         : ''
                     }`}
                     style={{
                       backgroundColor: `rgb(${band.r}, ${band.g}, ${band.b})`,
                     }}
                   >
-                    {band.label}
+                    <span className={showLabelOnMobile ? 'inline' : 'hidden sm:inline'}>
+                      {band.label}
+                    </span>
                   </div>
                 );
               })}

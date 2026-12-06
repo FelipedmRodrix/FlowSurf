@@ -249,10 +249,48 @@ export interface ColorStop {
 }
 
 /**
- * High-contrast, Northeast Atlantic calibrated oceanographic iso-bands:
- * Deep Navy -> Cobalt -> Bright Cyan -> Emerald -> Vivid Lime -> Sun Yellow -> Tangerine -> Crimson -> Magenta
- * Tuned specifically to Ceará / Northeast Brazil swell ranges so daily evolution pops with crystal clarity.
+ * Exact Surfguru-style oceanographic color palette (14 bands):
+ * Deep Blue -> Steel Blue -> Sky Cyan -> Seafoam Aqua -> Ocean Green -> Chartreuse
+ * -> Lime Yellow -> Gold -> Amber -> Orange -> Red -> Dark Crimson -> Wine Magenta -> Pink
  */
+const SURFGURU_PALETTE: readonly {
+  r: number;
+  g: number;
+  b: number;
+  darkText?: boolean;
+}[] = [
+  {r: 28, g: 30, b: 206}, // 0: Deep cobalt blue
+  {r: 62, g: 124, b: 192}, // 1: Steel ocean blue
+  {r: 32, g: 170, b: 216}, // 2: Bright sky cyan
+  {r: 97, g: 186, b: 154}, // 3: Seafoam aqua
+  {r: 78, g: 174, b: 104}, // 4: Ocean green
+  {r: 147, g: 199, b: 94}, // 5: Chartreuse green
+  {r: 204, g: 220, b: 114, darkText: true}, // 6: Pale lime-yellow
+  {r: 238, g: 198, b: 22, darkText: true}, // 7: Gold yellow
+  {r: 252, g: 176, b: 21, darkText: true}, // 8: Golden amber
+  {r: 250, g: 102, b: 33}, // 9: Bright orange
+  {r: 252, g: 28, b: 29}, // 10: Pure red
+  {r: 185, g: 30, b: 27}, // 11: Dark crimson
+  {r: 180, g: 30, b: 90}, // 12: Wine magenta
+  {r: 248, g: 54, b: 151}, // 13: Hot pink-magenta
+];
+
+function buildBands(
+  specs: readonly {max: number; label: string}[]
+): ColorBand[] {
+  return specs.map((s, i) => {
+    const p = SURFGURU_PALETTE[Math.min(i, SURFGURU_PALETTE.length - 1)];
+    return {
+      max: s.max,
+      label: s.label,
+      r: p.r,
+      g: p.g,
+      b: p.b,
+      darkText: p.darkText,
+    };
+  });
+}
+
 export const COLOR_SCALES: Record<
   SwellMapMetric,
   {
@@ -266,113 +304,68 @@ export const COLOR_SCALES: Record<
   power: {
     unit: 'kJ',
     title: 'Potência da Ondulação (kJ)',
-    bands: [
-      {max: 180, label: '<180', r: 23, g: 46, b: 148}, // Deep navy
-      {max: 300, label: '250', r: 29, g: 99, b: 224}, // Vivid cobalt
-      {max: 440, label: '380', r: 6, g: 172, b: 214}, // Crisp cyan
-      {max: 600, label: '520', r: 16, g: 185, b: 129}, // Emerald
-      {max: 800, label: '700', r: 132, g: 204, b: 22, darkText: true}, // Vivid lime
-      {max: 1050, label: '950', r: 250, g: 204, b: 21, darkText: true}, // Sun yellow
-      {max: 1380, label: '1.2k', r: 249, g: 115, b: 22}, // Tangerine orange
-      {max: 1750, label: '1.6k', r: 220, g: 38, b: 38}, // Crimson red
-      {max: Infinity, label: '1.8k+', r: 162, g: 28, b: 175}, // Vivid magenta
-    ],
-    stops: [
-      {value: 100, r: 23, g: 46, b: 148},
-      {value: 250, r: 29, g: 99, b: 224},
-      {value: 380, r: 6, g: 172, b: 214},
-      {value: 520, r: 16, g: 185, b: 129},
-      {value: 700, r: 132, g: 204, b: 22},
-      {value: 950, r: 250, g: 204, b: 21},
-      {value: 1200, r: 249, g: 115, b: 22},
-      {value: 1600, r: 220, g: 38, b: 38},
-      {value: 1950, r: 162, g: 28, b: 175},
-    ],
-    ticks: [
-      {value: 120, label: '<180'},
-      {value: 240, label: '250'},
-      {value: 370, label: '380'},
-      {value: 520, label: '520'},
-      {value: 700, label: '700'},
-      {value: 920, label: '950'},
-      {value: 1200, label: '1.2k'},
-      {value: 1560, label: '1.6k'},
-      {value: 1950, label: '1.8k+'},
-    ],
+    bands: buildBands([
+      {max: 140, label: '100'},
+      {max: 230, label: '200'},
+      {max: 330, label: '300'},
+      {max: 450, label: '400'},
+      {max: 600, label: '550'},
+      {max: 780, label: '700'},
+      {max: 980, label: '900'},
+      {max: 1200, label: '1.1k'},
+      {max: 1450, label: '1.3k'},
+      {max: 1750, label: '1.6k'},
+      {max: 2100, label: '2.0k'},
+      {max: 2600, label: '2.5k'},
+      {max: 3300, label: '3.0k'},
+      {max: Infinity, label: '3.5+'},
+    ]),
+    stops: [],
+    ticks: [],
   },
   height: {
     unit: 'm',
     title: 'Altura das Ondas (metros)',
-    bands: [
-      {max: 0.9, label: '0.8', r: 23, g: 46, b: 148}, // Deep navy
-      {max: 1.25, label: '1.1', r: 29, g: 99, b: 224}, // Vivid cobalt
-      {max: 1.55, label: '1.4', r: 6, g: 172, b: 214}, // Crisp cyan
-      {max: 1.85, label: '1.7', r: 16, g: 185, b: 129}, // Emerald
-      {max: 2.15, label: '2.0', r: 132, g: 204, b: 22, darkText: true}, // Vivid lime
-      {max: 2.5, label: '2.3', r: 250, g: 204, b: 21, darkText: true}, // Sun yellow
-      {max: 2.9, label: '2.7', r: 249, g: 115, b: 22}, // Tangerine orange
-      {max: 3.4, label: '3.2', r: 220, g: 38, b: 38}, // Crimson red
-      {max: Infinity, label: '3.5+', r: 162, g: 28, b: 175}, // Vivid magenta
-    ],
-    stops: [
-      {value: 0.7, r: 23, g: 46, b: 148},
-      {value: 1.1, r: 29, g: 99, b: 224},
-      {value: 1.4, r: 6, g: 172, b: 214},
-      {value: 1.7, r: 16, g: 185, b: 129},
-      {value: 2.0, r: 132, g: 204, b: 22},
-      {value: 2.3, r: 250, g: 204, b: 21},
-      {value: 2.7, r: 249, g: 115, b: 22},
-      {value: 3.2, r: 220, g: 38, b: 38},
-      {value: 3.7, r: 162, g: 28, b: 175},
-    ],
-    ticks: [
-      {value: 0.75, label: '0.8'},
-      {value: 1.1, label: '1.1'},
-      {value: 1.4, label: '1.4'},
-      {value: 1.7, label: '1.7'},
-      {value: 2.0, label: '2.0'},
-      {value: 2.3, label: '2.3'},
-      {value: 2.7, label: '2.7'},
-      {value: 3.2, label: '3.2'},
-      {value: 3.7, label: '3.5+'},
-    ],
+    bands: buildBands([
+      {max: 0.7, label: '0.5'},
+      {max: 1.0, label: '1.0'},
+      {max: 1.3, label: '1.3'},
+      {max: 1.6, label: '1.6'},
+      {max: 1.9, label: '1.9'},
+      {max: 2.2, label: '2.2'},
+      {max: 2.6, label: '2.5'},
+      {max: 3.0, label: '3.0'},
+      {max: 3.5, label: '3.5'},
+      {max: 4.2, label: '4.0'},
+      {max: 5.0, label: '5.0'},
+      {max: 6.5, label: '6'},
+      {max: 8.5, label: '8'},
+      {max: Infinity, label: '10+'},
+    ]),
+    stops: [],
+    ticks: [],
   },
   period: {
     unit: 's',
     title: 'Período do Swell (segundos)',
-    bands: [
-      {max: 5.5, label: '5s', r: 23, g: 46, b: 148},
-      {max: 7.0, label: '6s', r: 29, g: 99, b: 224},
-      {max: 8.5, label: '8s', r: 6, g: 172, b: 214},
-      {max: 10.0, label: '9s', r: 16, g: 185, b: 129},
-      {max: 11.5, label: '11s', r: 132, g: 204, b: 22, darkText: true},
-      {max: 13.0, label: '12s', r: 250, g: 204, b: 21, darkText: true},
-      {max: 14.5, label: '14s', r: 249, g: 115, b: 22},
-      {max: 16.0, label: '15s', r: 220, g: 38, b: 38},
-      {max: Infinity, label: '16s+', r: 162, g: 28, b: 175},
-    ],
-    stops: [
-      {value: 4.5, r: 23, g: 46, b: 148},
-      {value: 6.2, r: 29, g: 99, b: 224},
-      {value: 7.8, r: 6, g: 172, b: 214},
-      {value: 9.2, r: 16, g: 185, b: 129},
-      {value: 10.8, r: 132, g: 204, b: 22},
-      {value: 12.2, r: 250, g: 204, b: 21},
-      {value: 13.8, r: 249, g: 115, b: 22},
-      {value: 15.2, r: 220, g: 38, b: 38},
-      {value: 17.0, r: 162, g: 28, b: 175},
-    ],
-    ticks: [
-      {value: 4.8, label: '5s'},
-      {value: 6.2, label: '6s'},
-      {value: 7.8, label: '8s'},
-      {value: 9.2, label: '9s'},
-      {value: 10.8, label: '11s'},
-      {value: 12.2, label: '12s'},
-      {value: 13.8, label: '14s'},
-      {value: 15.2, label: '15s'},
-      {value: 16.8, label: '16s+'},
-    ],
+    bands: buildBands([
+      {max: 4.5, label: '4'},
+      {max: 5.5, label: '5'},
+      {max: 6.5, label: '6'},
+      {max: 7.5, label: '7'},
+      {max: 8.5, label: '8'},
+      {max: 9.5, label: '9'},
+      {max: 10.5, label: '10'},
+      {max: 11.5, label: '11'},
+      {max: 12.5, label: '12'},
+      {max: 13.5, label: '13'},
+      {max: 14.5, label: '14'},
+      {max: 16.0, label: '15'},
+      {max: 17.5, label: '17'},
+      {max: Infinity, label: '18+'},
+    ]),
+    stops: [],
+    ticks: [],
   },
 };
 

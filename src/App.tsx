@@ -5,8 +5,6 @@
 
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
-  Waves,
-  Star,
   WifiOff,
   Calendar,
   Home,
@@ -35,10 +33,8 @@ import {
   fetchOverviewSmart,
   fetchSpotForecastSmart,
   formatTimestampPtBr,
-  getFavoriteSpotIds,
   getLastSelectedSpotId,
   setLastSelectedSpotId,
-  toggleFavoriteSpotId,
 } from './lib/forecastCache.ts';
 import {useOnlineStatus} from './hooks/useOnlineStatus.ts';
 import {usePullToRefresh} from './hooks/usePullToRefresh.ts';
@@ -52,7 +48,7 @@ import {SwellForecastMap} from './components/SwellForecastMap.tsx';
 import {TideTableChart} from './components/TideTableChart.tsx';
 import {SmartSurfRankingPanel} from './components/SmartSurfRankingPanel.tsx';
 
-type NavTab = 'inicio' | 'praias' | 'previsao' | 'mapa' | 'favoritos';
+type NavTab = 'inicio' | 'previsao' | 'mapa';
 type ThemeMode = 'dark' | 'light';
 
 const THEME_STORAGE_KEY = 'flowsurf_theme_v1';
@@ -94,10 +90,6 @@ export default function App() {
   const [cacheReason, setCacheReason] = useState<
     'live' | 'offline' | 'server-cache' | 'fallback-cache'
   >('live');
-
-  const [favoriteIds, setFavoriteIds] = useState<string[]>(() =>
-    getFavoriteSpotIds()
-  );
 
   const [modalHour, setModalHour] = useState<{
     hour: HourlyForecast;
@@ -322,12 +314,6 @@ export default function App() {
     }
   };
 
-  const handleToggleFavorite = (spotId: string, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    const updated = toggleFavoriteSpotId(spotId);
-    setFavoriteIds(updated);
-  };
-
   const currentSpot: FortalezaSpot =
     FORTALEZA_SPOTS.find((s) => s.id === selectedSpotId) || FORTALEZA_SPOTS[0];
 
@@ -434,15 +420,13 @@ export default function App() {
           <span>FlowSurf</span>
         </a>
 
-        {/* Zone 2: 5 concise single-line text navigation links */}
+        {/* Zone 2: 3 concise single-line text navigation links */}
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-zinc-600 dark:text-zinc-400">
           {(
             [
               {id: 'inicio', label: 'Início'},
-              {id: 'praias', label: 'Praias'},
               {id: 'previsao', label: 'Previsão'},
               {id: 'mapa', label: 'Mapa'},
-              {id: 'favoritos', label: 'Favoritos'},
             ] as {id: NavTab; label: string}[]
           ).map((item) => (
             <button
@@ -939,21 +923,6 @@ export default function App() {
                         >
                           {selectedSpotHourData.condition}
                         </span>
-                        <button
-                          type="button"
-                          onClick={(e) => handleToggleFavorite(currentSpot.id, e)}
-                          className="p-1 rounded-md text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
-                          title="Favoritar pico"
-                          aria-label="Favoritar pico"
-                        >
-                          <Star
-                            className={`w-4 h-4 ${
-                              favoriteIds.includes(currentSpot.id)
-                                ? 'fill-zinc-900 text-zinc-900 dark:fill-zinc-100 dark:text-zinc-100'
-                                : 'text-zinc-400'
-                            }`}
-                          />
-                        </button>
                       </div>
                       <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed max-w-2xl">
                         {selectedSpotHourData.analysis?.justification
@@ -1188,169 +1157,7 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB 2: PRAIAS */}
-        {activeTab === 'praias' && (
-          <div className="space-y-5">
-            <div>
-              <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
-                Parâmetros de Maré, Vento e Swell por Praia — Fortaleza/CE
-              </h1>
-              <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
-                Comportamento batimétrico e condições ideais de cada pico na
-                maré cheia, seca, enchendo ou secando
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {FORTALEZA_SPOTS.map((spot) => {
-                const isFav = favoriteIds.includes(spot.id);
-                const f = overviewForecasts.find(
-                  (item) => item.spot.id === spot.id
-                );
-                const selectedDaySummary =
-                  f?.days?.[safeDayIndex]?.summary || f?.days?.[0]?.summary;
-
-                return (
-                  <div
-                    key={spot.id}
-                    className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 overflow-hidden flex flex-col justify-between"
-                  >
-                    <div>
-                      <div className="relative h-44">
-                        <img
-                          src={spot.imageUrl}
-                          alt={spot.name}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
-
-                        <div className="absolute top-3 left-3.5 right-3.5 flex items-center justify-between">
-                          <span className="px-2.5 py-1 rounded-md bg-zinc-950/80 text-xs font-mono text-zinc-200 border border-zinc-700">
-                            {spot.neighborhood} · Fortaleza/CE
-                          </span>
-
-                          <button
-                            onClick={(e) => handleToggleFavorite(spot.id, e)}
-                            className="min-h-[36px] min-w-[36px] rounded-lg bg-zinc-950/80 border border-zinc-700 flex items-center justify-center text-white cursor-pointer"
-                            aria-label="Favoritar praia"
-                          >
-                            <Star
-                              className={`w-4 h-4 ${
-                                isFav
-                                  ? 'fill-zinc-100 text-zinc-100'
-                                  : 'text-zinc-400'
-                              }`}
-                            />
-                          </button>
-                        </div>
-
-                        <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between">
-                          <h2 className="text-xl font-semibold text-white">
-                            {spot.name}
-                          </h2>
-
-                          {selectedDaySummary && (
-                            <span className="text-xs font-medium px-2.5 py-1 rounded-md border bg-zinc-950/85 text-zinc-100 border-zinc-700">
-                              {selectedDaySummary.dateFormatted}:{' '}
-                              {selectedDaySummary.overallCondition}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="p-5 space-y-4">
-                        <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5 text-xs text-zinc-700 dark:text-zinc-300">
-                          <strong className="text-zinc-900 dark:text-zinc-100">
-                            Regra Principal do Pico:
-                          </strong>{' '}
-                          {spot.fitRuleSummary}
-                        </div>
-
-                        <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">
-                          {spot.description}
-                        </p>
-
-                        <div className="grid grid-cols-2 gap-3 text-xs bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 rounded-lg p-3.5">
-                          <div>
-                            <span className="text-zinc-500 dark:text-zinc-400 block">
-                              Maré Ideal
-                            </span>
-                            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                              {spot.idealTide}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-zinc-500 dark:text-zinc-400 block">
-                              Regra de Vento
-                            </span>
-                            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                              {spot.idealWindRule}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-zinc-500 dark:text-zinc-400 block">
-                              Direção Ideal do Swell
-                            </span>
-                            <span className="font-mono font-semibold text-zinc-900 dark:text-zinc-100">
-                              {spot.idealSwellDirections.join(' · ')}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-zinc-500 dark:text-zinc-400 block">
-                              Tipo de Fundo
-                            </span>
-                            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                              {spot.bottomType}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="space-y-1.5 text-xs">
-                          <div className="font-semibold text-zinc-900 dark:text-zinc-100">
-                            Comportamento Local:
-                          </div>
-                          <ul className="space-y-1 text-zinc-600 dark:text-zinc-400 list-disc list-inside">
-                            {spot.localTips.map((tip, i) => (
-                              <li key={i}>{tip}</li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        <div className="text-xs text-zinc-600 dark:text-zinc-400 bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 rounded-lg p-3">
-                          <strong className="text-zinc-900 dark:text-zinc-200">
-                            Atenção:
-                          </strong>{' '}
-                          {spot.hazards.join(' · ')}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="px-5 pb-5 pt-2 flex items-center justify-between gap-3">
-                      {selectedDaySummary && (
-                        <div className="text-xs text-zinc-500 dark:text-zinc-400">
-                          Melhor janela ({selectedDaySummary.dateFormatted}):{' '}
-                          <strong className="text-zinc-900 dark:text-zinc-100 font-mono">
-                            {selectedDaySummary.bestTimeWindow}
-                          </strong>
-                        </div>
-                      )}
-                      <button
-                        onClick={() => handleSelectSpot(spot.id, true, true)}
-                        className="min-h-[40px] px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-[#faf7f2] dark:bg-zinc-200 dark:hover:bg-white dark:text-zinc-950 font-medium text-xs flex items-center gap-2 transition-colors cursor-pointer ml-auto"
-                      >
-                        <span>Ver Previsão Horária</span>
-                        <ArrowRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* TAB 3: PREVISÃO */}
+        {/* TAB 2: PREVISÃO */}
         {activeTab === 'previsao' && (
           <div className="space-y-6">
             {overviewForecasts.length > 0 && (
@@ -1471,137 +1278,6 @@ export default function App() {
             refreshSignal={mapRefreshSignal}
           />
         )}
-
-        {/* TAB 5: FAVORITOS */}
-        {activeTab === 'favoritos' && (
-          <div className="space-y-5">
-            <div>
-              <h1 className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
-                Picos Favoritos em Fortaleza
-              </h1>
-              <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
-                Resumo das suas praias favoritas para a data selecionada acima (
-                {activeDay?.summary.dayOfWeekFull} ·{' '}
-                {activeDay?.summary.dateFormatted})
-              </p>
-            </div>
-
-            {favoriteIds.length === 0 ? (
-              <div className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-8 text-center space-y-4">
-                <div className="space-y-1">
-                  <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                    Nenhuma praia selecionada nos favoritos
-                  </h3>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-md mx-auto">
-                    Marque a estrela em qualquer uma das praias de Fortaleza
-                    (Leste-Oeste, Iracema, Portão, Barra do Ceará, Icaraí ou
-                    Praia do Futuro) para acompanhar rapidamente.
-                  </p>
-                </div>
-                <button
-                  onClick={() => setActiveTab('inicio')}
-                  className="min-h-[40px] px-5 py-2 rounded-lg bg-zinc-900 text-[#faf7f2] dark:bg-zinc-200 dark:text-zinc-950 font-medium text-xs cursor-pointer"
-                >
-                  Ver Resumo das Praias
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {FORTALEZA_SPOTS.filter((s) => favoriteIds.includes(s.id)).map(
-                  (spot) => {
-                    const f = overviewForecasts.find(
-                      (item) => item.spot.id === spot.id
-                    );
-                    const daySum =
-                      f?.days?.[safeDayIndex]?.summary ||
-                      f?.days?.[0]?.summary;
-
-                    return (
-                      <div
-                        key={spot.id}
-                        className="rounded-xl bg-[#faf7f2] dark:bg-[#22252a] border border-[#ded6c6] dark:border-zinc-800 p-5 flex flex-col justify-between gap-4"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <div className="text-xs text-zinc-500 dark:text-zinc-400 font-mono">
-                              {spot.neighborhood} · Fortaleza/CE
-                            </div>
-                            <h2 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100 mt-0.5">
-                              {spot.name}
-                            </h2>
-                            <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                              {spot.fitRuleSummary}
-                            </div>
-                          </div>
-
-                          <button
-                            onClick={(e) => handleToggleFavorite(spot.id, e)}
-                            className="min-h-[36px] px-3 py-1.5 rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 text-xs text-zinc-800 dark:text-zinc-200 font-medium flex items-center gap-1.5 cursor-pointer"
-                          >
-                            <Star className="w-3.5 h-3.5 fill-zinc-900 text-zinc-900 dark:fill-zinc-100 dark:text-zinc-100" />
-                            <span>Favorito</span>
-                          </button>
-                        </div>
-
-                        {daySum && (
-                          <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-4 space-y-3">
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs text-zinc-600 dark:text-zinc-300 font-medium">
-                                {daySum.dayOfWeekFull} ({daySum.dateFormatted})
-                              </span>
-                              <span
-                                className={`text-xs font-medium px-2.5 py-0.5 rounded-md border ${getConditionBadgeStyle(
-                                  daySum.overallCondition
-                                )}`}
-                              >
-                                {daySum.overallCondition}
-                              </span>
-                            </div>
-
-                            <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                              <div>
-                                <span className="text-zinc-500 dark:text-zinc-400 font-sans block">
-                                  Melhores Horários
-                                </span>
-                                <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                                  {daySum.sessionWindows
-                                    .map((w) => w.timeRangeLabel)
-                                    .join(' e ')}
-                                </span>
-                              </div>
-                              <div>
-                                <span className="text-zinc-500 dark:text-zinc-400 font-sans block">
-                                  Potência & Swell
-                                </span>
-                                <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                                  {daySum.predominantWaveEnergyKj} kJ ·{' '}
-                                  {daySum.predominantSwellDirection} (
-                                  {daySum.predominantPeriod}s)
-                                </span>
-                              </div>
-                            </div>
-
-                            <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                              {daySum.spotFitDiagnosis}
-                            </p>
-                          </div>
-                        )}
-
-                        <button
-                          onClick={() => handleSelectSpot(spot.id, true, true)}
-                          className="w-full min-h-[40px] rounded-lg bg-zinc-900 hover:bg-zinc-800 text-[#faf7f2] dark:bg-zinc-200 dark:hover:bg-white dark:text-zinc-950 font-medium text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                        >
-                          <span>Abrir Previsão Horária de {spot.name}</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </button>
-                      </div>
-                    );
-                  }
-                )}
-              </div>
-            )}
-          </div>
-        )}
       </main>
 
       {/* Footer */}
@@ -1618,15 +1294,13 @@ export default function App() {
       {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
         aria-label="Navegação principal mobile"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#f7f3eb] dark:bg-[#1e2024] border-t border-[#ded6c6] dark:border-zinc-800 grid grid-cols-5 items-center px-2"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#f7f3eb] dark:bg-[#1e2024] border-t border-[#ded6c6] dark:border-zinc-800 grid grid-cols-3 items-center px-2"
       >
         {(
           [
             {id: 'inicio', label: 'Início', icon: Home},
-            {id: 'praias', label: 'Praias', icon: Waves},
             {id: 'previsao', label: 'Previsão', icon: Calendar},
             {id: 'mapa', label: 'Mapa', icon: MapIcon},
-            {id: 'favoritos', label: 'Favoritos', icon: Star},
           ] as {
             id: NavTab;
             label: string;

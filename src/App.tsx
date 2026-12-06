@@ -398,9 +398,9 @@ export default function App() {
     selectedSpotDay?.hours[0];
 
   return (
-    <div className="min-h-screen bg-[#f2ede4] dark:bg-[#18191c] text-zinc-900 dark:text-zinc-100 pb-24 md:pb-12 flex flex-col transition-colors duration-150">
+    <div className="min-h-screen bg-[#f2ede4] dark:bg-[#18191c] text-zinc-900 dark:text-zinc-100 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12 flex flex-col transition-colors duration-150">
       {/* Top Bar following the strict 3-zone contract */}
-      <header className="sticky top-0 z-30 h-14 bg-[#f7f3eb] dark:bg-[#1e2024] border-b border-[#ded6c6] dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between gap-8">
+      <header className="sticky top-0 z-30 min-h-14 pt-[env(safe-area-inset-top)] bg-[#f7f3eb] dark:bg-[#1e2024] border-b border-[#ded6c6] dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between gap-8">
         {/* Zone 1: Brand icon + wordmark */}
         <a
           href="#inicio"
@@ -1291,10 +1291,15 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Mobile Fixed Bottom Navigation Bar */}
+      {/* Mobile Fixed Bottom Navigation Bar (pinned reliably to viewport bottom on iOS Safari/PWA) */}
       <nav
         aria-label="Navegação principal mobile"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-[72px] bg-[#f7f3eb] dark:bg-[#1e2024] border-t border-[#ded6c6] dark:border-zinc-800 grid grid-cols-3 items-center gap-1.5 px-3 py-1.5"
+        style={{
+          paddingBottom: 'calc(0.375rem + env(safe-area-inset-bottom))',
+          transform: 'translate3d(0, 0, 0)',
+          WebkitTransform: 'translate3d(0, 0, 0)',
+        }}
+        className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#f7f3eb] dark:bg-[#1e2024] border-t border-[#ded6c6] dark:border-zinc-800 grid grid-cols-3 items-center gap-1.5 px-3 pt-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
       >
         {(
           [
@@ -1313,7 +1318,7 @@ export default function App() {
               key={id}
               onClick={() => {
                 setActiveTab(id);
-                window.scrollTo({top: 0, behavior: 'smooth'});
+                window.scrollTo({top: 0, behavior: 'auto'});
               }}
               className={`min-h-[56px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 isActive

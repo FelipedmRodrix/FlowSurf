@@ -399,6 +399,7 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const offscreenRef = useRef<HTMLCanvasElement | null>(null);
+  const timelineScrollRef = useRef<HTMLDivElement | null>(null);
   const timelineItemRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
   // Full 30-day timeline: Days 1–10 direct 20-point Open-Meteo Marine model, Days 11–30 real GFS 30d Atlantic projection
@@ -491,14 +492,26 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
     return () => window.clearInterval(timer);
   }, [isPlaying, stepFrame]);
 
-  // Keep active day visible in the horizontal timeline
+  // Keep active day visible in the horizontal timeline WITHOUT ever scrolling the page vertically (prevents iOS fixed-bar desync)
   useEffect(() => {
+    const container = timelineScrollRef.current;
     const el = timelineItemRefs.current[activeDayIndex];
-    if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({
+    if (!container || !el) return;
+
+    const elLeft = el.offsetLeft;
+    const elRight = elLeft + el.offsetWidth;
+    const viewLeft = container.scrollLeft;
+    const viewRight = viewLeft + container.clientWidth;
+
+    if (elLeft < viewLeft) {
+      container.scrollTo({
+        left: Math.max(0, elLeft - 8),
         behavior: isPlaying ? 'smooth' : 'auto',
-        inline: 'nearest',
-        block: 'nearest',
+      });
+    } else if (elRight > viewRight) {
+      container.scrollTo({
+        left: elRight - container.clientWidth + 8,
+        behavior: isPlaying ? 'smooth' : 'auto',
       });
     }
   }, [activeDayIndex, isPlaying]);
@@ -1204,7 +1217,10 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
           </div>
 
           {/* Scrollable 30-Day Cards with Hour Slots (06h · 12h · 18h) */}
-          <div className="flex-1 flex items-stretch gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <div
+            ref={timelineScrollRef}
+            className="relative flex-1 flex items-stretch gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+          >
             {mapDays.map((day, idx) => {
               const isDaySelected = idx === activeDayIndex;
               const badge = dayTimelineBadges[idx];

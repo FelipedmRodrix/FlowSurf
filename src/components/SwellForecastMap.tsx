@@ -24,10 +24,10 @@ import {
   ATLANTIC_GRID_COORDS,
   COLOR_SCALES,
   MAP_BOUNDS,
-  buildCssGradientForMetric,
   fetchRegionalOceanGrid,
+  getColorBandIndex,
   loadCachedOceanGrid,
-  sampleColorScale,
+  sampleColorBand,
   sampleOceanFieldAt,
   type InterpolatedOceanCell,
   type RegionalOceanGridData,
@@ -44,8 +44,8 @@ interface SwellForecastMapProps {
 
 const VIEW_W = 510;
 const VIEW_H = 450;
-const FIELD_W = 136;
-const FIELD_H = 120;
+const FIELD_W = 204;
+const FIELD_H = 180;
 const HOUR_SLOTS = [6, 12, 18] as const;
 
 const FORTALEZA_COORDS = {lat: -3.72, lon: -38.52} as const;
@@ -519,7 +519,7 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
         fallbackHour: 12,
       });
       const val = getMetricValue(cell, metric);
-      const [r, g, b] = sampleColorScale(metric, val);
+      const [r, g, b] = sampleColorBand(metric, val);
       return {
         cell,
         colorRgb: `rgb(${r}, ${g}, ${b})`,
@@ -554,6 +554,8 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
 
     const imgData = offCtx.createImageData(FIELD_W, FIELD_H);
     const pixels = imgData.data;
+    const bandIndices = new Uint8Array(FIELD_W * FIELD_H);
+    const bands = COLOR_SCALES[metric].bands;
 
     const hasRealGridFrame =
       Boolean(grid) &&
@@ -605,12 +607,7 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
             : metric === 'period'
               ? per
               : wh;
-        const [r, g, b] = sampleColorScale(metric, val);
-        const p4 = idx * 4;
-        pixels[p4] = r;
-        pixels[p4 + 1] = g;
-        pixels[p4 + 2] = b;
-        pixels[p4 + 3] = 255;
+        bandIndices[idx] = getColorBandIndex(metric, val);
       }
     } else {
       for (let py = 0; py < FIELD_H; py++) {
@@ -630,19 +627,38 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
             fallbackHour: selectedHour,
           });
           const val = getMetricValue(cell, metric);
-          const [r, g, b] = sampleColorScale(metric, val);
-          const p4 = (py * FIELD_W + px) * 4;
-          pixels[p4] = r;
-          pixels[p4 + 1] = g;
-          pixels[p4 + 2] = b;
-          pixels[p4 + 3] = 255;
+          bandIndices[py * FIELD_W + px] = getColorBandIndex(metric, val);
         }
+      }
+    }
+
+    // Fill crisp stepped iso-bands with subtle darkened contour line along band boundaries
+    for (let py = 0; py < FIELD_H; py++) {
+      for (let px = 0; px < FIELD_W; px++) {
+        const idx = py * FIELD_W + px;
+        const bIdx = bandIndices[idx];
+        const band = bands[bIdx];
+        const isContour =
+          (px + 1 < FIELD_W && bandIndices[idx + 1] !== bIdx) ||
+          (py + 1 < FIELD_H && bandIndices[idx + FIELD_W] !== bIdx);
+
+        const p4 = idx * 4;
+        if (isContour) {
+          pixels[p4] = Math.round(band.r * 0.72);
+          pixels[p4 + 1] = Math.round(band.g * 0.72);
+          pixels[p4 + 2] = Math.round(band.b * 0.72);
+        } else {
+          pixels[p4] = band.r;
+          pixels[p4 + 1] = band.g;
+          pixels[p4 + 2] = band.b;
+        }
+        pixels[p4 + 3] = 255;
       }
     }
 
     offCtx.putImageData(imgData, 0, 0);
 
-    // Draw smooth upscaled ocean heatmap
+    // Draw crisp ocean iso-band map
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = true;
@@ -680,26 +696,26 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
         const dy = -Math.cos(travelRad);
 
         // Scale arrow length subtly by wave height/energy for intuitive momentum reading
-        const len = Math.max(11, Math.min(18, 9.5 + cell.waveHeight * 2.8));
+        const len = Math.max(11.5, Math.min(18.5, 9.5 + cell.waveHeight * 3.0));
         const half = len * 0.5;
         const x1 = cx - dx * half;
         const y1 = cy - dy * half;
         const x2 = cx + dx * half;
         const y2 = cy + dy * half;
 
-        const headLen = 5.2;
-        const headAngle = 0.52; // ~30 degrees
+        const headLen = 5.8;
+        const headAngle = 0.5;
         const angle = Math.atan2(y2 - y1, x2 - x1);
         const hx1 = x2 - headLen * Math.cos(angle - headAngle);
         const hy1 = y2 - headLen * Math.sin(angle - headAngle);
         const hx2 = x2 - headLen * Math.cos(angle + headAngle);
         const hy2 = y2 - headLen * Math.sin(angle + headAngle);
 
-        // Subtle light halo for contrast on deep indigo AND bright green/yellow
+        // High-contrast light halo so arrows stay sharp over dark navy AND bright yellow/lime
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
-        ctx.lineWidth = 3.1;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+        ctx.lineWidth = 3.6;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
@@ -708,9 +724,9 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
         ctx.lineTo(hx2, hy2);
         ctx.stroke();
 
-        // Crisp dark oceanographic ink arrow
-        ctx.strokeStyle = 'rgba(15, 23, 42, 0.88)';
-        ctx.lineWidth = 1.6;
+        // Sharp dark ink arrow shaft & head
+        ctx.strokeStyle = '#090d16';
+        ctx.lineWidth = 1.75;
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
@@ -744,24 +760,16 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
     });
   };
 
-  // Position marker on the color scale bar showing where Fortaleza currently stands
-  const fortalezaScalePct = useMemo(() => {
-    const ticks = COLOR_SCALES[metric].ticks;
+  // Position marker on the discrete color band bar showing Fortaleza's active band
+  const fortalezaBandIdx = useMemo(() => {
     const val = getMetricValue(fortalezaReading, metric);
-    if (ticks.length <= 1) return 0;
-    if (val <= ticks[0].value) return 0;
-    const last = ticks[ticks.length - 1];
-    if (val >= last.value) return 100;
-    for (let i = 0; i < ticks.length - 1; i++) {
-      const a = ticks[i].value;
-      const b = ticks[i + 1].value;
-      if (val >= a && val <= b) {
-        const local = (val - a) / Math.max(0.0001, b - a);
-        return ((i + local) / (ticks.length - 1)) * 100;
-      }
-    }
-    return 100;
+    return getColorBandIndex(metric, val);
   }, [fortalezaReading, metric]);
+
+  const fortalezaScalePct = useMemo(() => {
+    const count = COLOR_SCALES[metric].bands.length;
+    return ((fortalezaBandIdx + 0.5) / count) * 100;
+  }, [fortalezaBandIdx, metric]);
 
   const landFill = theme === 'dark' ? '#1f2329' : '#f5f1e8';
   const landStroke = theme === 'dark' ? '#52525b' : '#475569';
@@ -769,10 +777,6 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
   const stateLabelColor = theme === 'dark' ? '#a1a1aa' : '#52525b';
 
   const scaleMeta = COLOR_SCALES[metric];
-  const gradientCss = useMemo(
-    () => buildCssGradientForMetric(metric),
-    [metric]
-  );
 
   const fortCardinal = degToCardinal(fortalezaReading.swellDirectionDeg);
   const fortSwellPt = cardinalToPtBr(fortCardinal);
@@ -1089,18 +1093,29 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
               <div className="w-0 h-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent border-t-zinc-900 dark:border-t-zinc-100" />
             </div>
 
-            <div
-              className="h-6 rounded-md overflow-hidden border border-black/15 dark:border-white/15 flex items-center justify-between px-1.5 sm:px-2"
-              style={{background: gradientCss}}
-            >
-              {scaleMeta.ticks.map((tick) => (
-                <span
-                  key={tick.label}
-                  className="text-[10px] sm:text-[11px] font-mono font-bold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] tabular-nums"
-                >
-                  {tick.label}
-                </span>
-              ))}
+            <div className="h-7 rounded-md overflow-hidden border border-black/20 dark:border-white/20 grid grid-cols-9 divide-x divide-black/15">
+              {scaleMeta.bands.map((band, idx) => {
+                const isFortBand = idx === fortalezaBandIdx;
+                return (
+                  <div
+                    key={band.label}
+                    className={`flex items-center justify-center text-[9.5px] sm:text-[11px] font-mono font-bold tabular-nums transition-shadow ${
+                      band.darkText
+                        ? 'text-zinc-950'
+                        : 'text-white drop-shadow-[0_1px_1px_rgba(0,0,0,0.65)]'
+                    } ${
+                      isFortBand
+                        ? 'ring-2 ring-inset ring-white/95 dark:ring-zinc-950'
+                        : ''
+                    }`}
+                    style={{
+                      backgroundColor: `rgb(${band.r}, ${band.g}, ${band.b})`,
+                    }}
+                  >
+                    {band.label}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

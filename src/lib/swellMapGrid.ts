@@ -228,6 +228,18 @@ export function sampleOceanFieldAt(params: {
   };
 }
 
+export interface ColorBand {
+  /** Upper bound (exclusive) for this band; Infinity for top band */
+  max: number;
+  /** Representative tick label shown on the legend bar */
+  label: string;
+  r: number;
+  g: number;
+  b: number;
+  /** Whether dark text should be used on top of this color for high contrast */
+  darkText?: boolean;
+}
+
 export interface ColorStop {
   value: number;
   r: number;
@@ -237,138 +249,166 @@ export interface ColorStop {
 }
 
 /**
- * Classic oceanographic swell & wave color scales (inspired by Surfguru / WW3):
- * Deep Indigo/Blue -> Cyan -> Sea Green -> Lime -> Yellow -> Orange -> Red -> Crimson/Magenta
+ * High-contrast, Northeast Atlantic calibrated oceanographic iso-bands:
+ * Deep Navy -> Cobalt -> Bright Cyan -> Emerald -> Vivid Lime -> Sun Yellow -> Tangerine -> Crimson -> Magenta
+ * Tuned specifically to Ceará / Northeast Brazil swell ranges so daily evolution pops with crystal clarity.
  */
 export const COLOR_SCALES: Record<
   SwellMapMetric,
   {
     unit: string;
     title: string;
+    bands: ColorBand[];
     stops: ColorStop[];
     ticks: {value: number; label: string}[];
   }
 > = {
-  height: {
-    unit: 'm',
-    title: 'Altura das Ondas (metros)',
-    stops: [
-      {value: 0.3, r: 22, g: 38, b: 176}, // Deep indigo
-      {value: 0.8, r: 26, g: 102, b: 214}, // Royal blue
-      {value: 1.3, r: 24, g: 168, b: 214}, // Ocean cyan
-      {value: 1.8, r: 34, g: 186, b: 152}, // Turquoise-green
-      {value: 2.3, r: 62, g: 184, b: 92}, // Emerald green
-      {value: 2.9, r: 126, g: 204, b: 64}, // Lime green
-      {value: 3.4, r: 212, g: 216, b: 48}, // Yellow-lime
-      {value: 4.0, r: 245, g: 184, b: 36}, // Warm amber
-      {value: 4.6, r: 242, g: 118, b: 28}, // Deep orange
-      {value: 5.5, r: 224, g: 42, b: 38}, // Red
-      {value: 7.0, r: 156, g: 22, b: 68}, // Dark crimson
-      {value: 9.0, r: 194, g: 52, b: 156}, // Magenta-purple
-    ],
-    ticks: [
-      {value: 0.5, label: '0.5'},
-      {value: 1.0, label: '1.0'},
-      {value: 1.5, label: '1.5'},
-      {value: 2.0, label: '2.0'},
-      {value: 2.5, label: '2.5'},
-      {value: 3.0, label: '3.0'},
-      {value: 3.5, label: '3.5'},
-      {value: 4.0, label: '4.0'},
-      {value: 5.0, label: '5.0'},
-      {value: 6.5, label: '6+'},
-    ],
-  },
   power: {
     unit: 'kJ',
     title: 'Potência da Ondulação (kJ)',
+    bands: [
+      {max: 180, label: '<180', r: 23, g: 46, b: 148}, // Deep navy
+      {max: 300, label: '250', r: 29, g: 99, b: 224}, // Vivid cobalt
+      {max: 440, label: '380', r: 6, g: 172, b: 214}, // Crisp cyan
+      {max: 600, label: '520', r: 16, g: 185, b: 129}, // Emerald
+      {max: 800, label: '700', r: 132, g: 204, b: 22, darkText: true}, // Vivid lime
+      {max: 1050, label: '950', r: 250, g: 204, b: 21, darkText: true}, // Sun yellow
+      {max: 1380, label: '1.2k', r: 249, g: 115, b: 22}, // Tangerine orange
+      {max: 1750, label: '1.6k', r: 220, g: 38, b: 38}, // Crimson red
+      {max: Infinity, label: '1.8k+', r: 162, g: 28, b: 175}, // Vivid magenta
+    ],
     stops: [
-      {value: 40, r: 22, g: 38, b: 176}, // Deep indigo
-      {value: 140, r: 26, g: 104, b: 214}, // Royal blue
-      {value: 280, r: 24, g: 172, b: 212}, // Ocean cyan
-      {value: 460, r: 36, g: 188, b: 148}, // Turquoise-green
-      {value: 700, r: 68, g: 188, b: 86}, // Emerald green
-      {value: 1000, r: 136, g: 206, b: 58}, // Lime green
-      {value: 1350, r: 218, g: 216, b: 46}, // Yellow-lime
-      {value: 1750, r: 246, g: 176, b: 34}, // Warm amber
-      {value: 2250, r: 240, g: 108, b: 28}, // Deep orange
-      {value: 2900, r: 222, g: 40, b: 40}, // Red
-      {value: 3800, r: 162, g: 24, b: 86}, // Crimson
-      {value: 4800, r: 192, g: 52, b: 154}, // Magenta
+      {value: 100, r: 23, g: 46, b: 148},
+      {value: 250, r: 29, g: 99, b: 224},
+      {value: 380, r: 6, g: 172, b: 214},
+      {value: 520, r: 16, g: 185, b: 129},
+      {value: 700, r: 132, g: 204, b: 22},
+      {value: 950, r: 250, g: 204, b: 21},
+      {value: 1200, r: 249, g: 115, b: 22},
+      {value: 1600, r: 220, g: 38, b: 38},
+      {value: 1950, r: 162, g: 28, b: 175},
     ],
     ticks: [
-      {value: 50, label: '50'},
-      {value: 150, label: '150'},
-      {value: 300, label: '300'},
-      {value: 500, label: '500'},
-      {value: 800, label: '800'},
+      {value: 120, label: '<180'},
+      {value: 240, label: '250'},
+      {value: 370, label: '380'},
+      {value: 520, label: '520'},
+      {value: 700, label: '700'},
+      {value: 920, label: '950'},
       {value: 1200, label: '1.2k'},
-      {value: 1800, label: '1.8k'},
-      {value: 2500, label: '2.5k'},
-      {value: 3500, label: '3.5k+'},
+      {value: 1560, label: '1.6k'},
+      {value: 1950, label: '1.8k+'},
+    ],
+  },
+  height: {
+    unit: 'm',
+    title: 'Altura das Ondas (metros)',
+    bands: [
+      {max: 0.9, label: '0.8', r: 23, g: 46, b: 148}, // Deep navy
+      {max: 1.25, label: '1.1', r: 29, g: 99, b: 224}, // Vivid cobalt
+      {max: 1.55, label: '1.4', r: 6, g: 172, b: 214}, // Crisp cyan
+      {max: 1.85, label: '1.7', r: 16, g: 185, b: 129}, // Emerald
+      {max: 2.15, label: '2.0', r: 132, g: 204, b: 22, darkText: true}, // Vivid lime
+      {max: 2.5, label: '2.3', r: 250, g: 204, b: 21, darkText: true}, // Sun yellow
+      {max: 2.9, label: '2.7', r: 249, g: 115, b: 22}, // Tangerine orange
+      {max: 3.4, label: '3.2', r: 220, g: 38, b: 38}, // Crimson red
+      {max: Infinity, label: '3.5+', r: 162, g: 28, b: 175}, // Vivid magenta
+    ],
+    stops: [
+      {value: 0.7, r: 23, g: 46, b: 148},
+      {value: 1.1, r: 29, g: 99, b: 224},
+      {value: 1.4, r: 6, g: 172, b: 214},
+      {value: 1.7, r: 16, g: 185, b: 129},
+      {value: 2.0, r: 132, g: 204, b: 22},
+      {value: 2.3, r: 250, g: 204, b: 21},
+      {value: 2.7, r: 249, g: 115, b: 22},
+      {value: 3.2, r: 220, g: 38, b: 38},
+      {value: 3.7, r: 162, g: 28, b: 175},
+    ],
+    ticks: [
+      {value: 0.75, label: '0.8'},
+      {value: 1.1, label: '1.1'},
+      {value: 1.4, label: '1.4'},
+      {value: 1.7, label: '1.7'},
+      {value: 2.0, label: '2.0'},
+      {value: 2.3, label: '2.3'},
+      {value: 2.7, label: '2.7'},
+      {value: 3.2, label: '3.2'},
+      {value: 3.7, label: '3.5+'},
     ],
   },
   period: {
     unit: 's',
     title: 'Período do Swell (segundos)',
+    bands: [
+      {max: 5.5, label: '5s', r: 23, g: 46, b: 148},
+      {max: 7.0, label: '6s', r: 29, g: 99, b: 224},
+      {max: 8.5, label: '8s', r: 6, g: 172, b: 214},
+      {max: 10.0, label: '9s', r: 16, g: 185, b: 129},
+      {max: 11.5, label: '11s', r: 132, g: 204, b: 22, darkText: true},
+      {max: 13.0, label: '12s', r: 250, g: 204, b: 21, darkText: true},
+      {max: 14.5, label: '14s', r: 249, g: 115, b: 22},
+      {max: 16.0, label: '15s', r: 220, g: 38, b: 38},
+      {max: Infinity, label: '16s+', r: 162, g: 28, b: 175},
+    ],
     stops: [
-      {value: 3.5, r: 28, g: 52, b: 176},
-      {value: 5.5, r: 24, g: 136, b: 214},
-      {value: 7.5, r: 34, g: 188, b: 168},
-      {value: 9.5, r: 76, g: 196, b: 84},
-      {value: 11.5, r: 206, g: 214, b: 48},
-      {value: 13.5, r: 246, g: 146, b: 30},
-      {value: 15.5, r: 224, g: 42, b: 46},
-      {value: 18.0, r: 172, g: 34, b: 142},
+      {value: 4.5, r: 23, g: 46, b: 148},
+      {value: 6.2, r: 29, g: 99, b: 224},
+      {value: 7.8, r: 6, g: 172, b: 214},
+      {value: 9.2, r: 16, g: 185, b: 129},
+      {value: 10.8, r: 132, g: 204, b: 22},
+      {value: 12.2, r: 250, g: 204, b: 21},
+      {value: 13.8, r: 249, g: 115, b: 22},
+      {value: 15.2, r: 220, g: 38, b: 38},
+      {value: 17.0, r: 162, g: 28, b: 175},
     ],
     ticks: [
-      {value: 4, label: '4s'},
-      {value: 6, label: '6s'},
-      {value: 8, label: '8s'},
-      {value: 10, label: '10s'},
-      {value: 12, label: '12s'},
-      {value: 14, label: '14s'},
-      {value: 16, label: '16s+'},
+      {value: 4.8, label: '5s'},
+      {value: 6.2, label: '6s'},
+      {value: 7.8, label: '8s'},
+      {value: 9.2, label: '9s'},
+      {value: 10.8, label: '11s'},
+      {value: 12.2, label: '12s'},
+      {value: 13.8, label: '14s'},
+      {value: 15.2, label: '15s'},
+      {value: 16.8, label: '16s+'},
     ],
   },
 };
+
+export function getColorBandIndex(
+  metric: SwellMapMetric,
+  value: number
+): number {
+  const bands = COLOR_SCALES[metric].bands;
+  for (let i = 0; i < bands.length; i++) {
+    if (value < bands[i].max) return i;
+  }
+  return bands.length - 1;
+}
+
+export function sampleColorBand(
+  metric: SwellMapMetric,
+  value: number
+): [number, number, number] {
+  const band = COLOR_SCALES[metric].bands[getColorBandIndex(metric, value)];
+  return [band.r, band.g, band.b];
+}
 
 export function sampleColorScale(
   metric: SwellMapMetric,
   value: number
 ): [number, number, number] {
-  const stops = COLOR_SCALES[metric].stops;
-  if (value <= stops[0].value) {
-    return [stops[0].r, stops[0].g, stops[0].b];
-  }
-  const last = stops[stops.length - 1];
-  if (value >= last.value) {
-    return [last.r, last.g, last.b];
-  }
-
-  for (let i = 0; i < stops.length - 1; i++) {
-    const a = stops[i];
-    const b = stops[i + 1];
-    if (value >= a.value && value <= b.value) {
-      const t = (value - a.value) / Math.max(0.0001, b.value - a.value);
-      return [
-        Math.round(a.r + (b.r - a.r) * t),
-        Math.round(a.g + (b.g - a.g) * t),
-        Math.round(a.b + (b.b - a.b) * t),
-      ];
-    }
-  }
-  return [last.r, last.g, last.b];
+  return sampleColorBand(metric, value);
 }
 
 export function buildCssGradientForMetric(metric: SwellMapMetric): string {
-  const ticks = COLOR_SCALES[metric].ticks;
-  const count = ticks.length;
-  if (count <= 1) return 'linear-gradient(to right, rgb(22, 38, 176), rgb(192, 52, 154))';
-  const parts = ticks.map((tick, idx) => {
-    const [r, g, b] = sampleColorScale(metric, tick.value);
-    const pct = ((idx / (count - 1)) * 100).toFixed(1);
-    return `rgb(${r}, ${g}, ${b}) ${pct}%`;
+  const bands = COLOR_SCALES[metric].bands;
+  const count = bands.length;
+  const parts = bands.map((b, idx) => {
+    const startPct = ((idx / count) * 100).toFixed(1);
+    const endPct = (((idx + 1) / count) * 100).toFixed(1);
+    return `rgb(${b.r}, ${b.g}, ${b.b}) ${startPct}%, rgb(${b.r}, ${b.g}, ${b.b}) ${endPct}%`;
   });
   return `linear-gradient(to right, ${parts.join(', ')})`;
 }

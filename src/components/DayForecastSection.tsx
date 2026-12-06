@@ -12,6 +12,7 @@ import type {
   SurfConditionLabel,
 } from '../types/surf.ts';
 import {WaveEvolutionChart} from './WaveEvolutionChart.tsx';
+import {formatKnots} from '../engine/math.ts';
 
 interface DayForecastSectionProps {
   day: DayForecast;
@@ -154,7 +155,8 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
             02. Vento
           </div>
           <div className="text-base font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums">
-            {summary.predominantWindStrength} ({summary.minWindSpeed} km/h)
+            {summary.predominantWindStrength} (
+            {formatKnots(summary.minWindSpeed)})
           </div>
           <div className="text-xs text-zinc-600 dark:text-zinc-400">
             Melhor janela: {summary.bestWindCondition}
@@ -242,7 +244,8 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
                 <div className="text-xs text-zinc-700 dark:text-zinc-300 font-mono">
                   Ondas {shift.avgWaveHeight.toFixed(1).replace('.', ',')}m ·{' '}
                   {shift.avgSwellPeriod}s {shift.predominantSwellDir} ·{' '}
-                  {shift.predominantWindStrength} ({shift.avgWindSpeed} km/h)
+                  {shift.predominantWindStrength} (
+                  {formatKnots(shift.avgWindSpeed)})
                 </div>
                 <div className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
                   Maré predominante: {shift.predominantTideState}
@@ -412,8 +415,8 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
                         Vento
                       </div>
                       <div className="font-mono font-medium text-zinc-900 dark:text-zinc-100 mt-0.5">
-                        {h.windStrength.replace('Vento ', '')} ({h.windSpeed}{' '}
-                        km/h)
+                        {h.windStrength.replace('Vento ', '')} (
+                        {formatKnots(h.windSpeed)})
                       </div>
                     </div>
                   </div>
@@ -484,7 +487,7 @@ export const DayForecastSection: React.FC<DayForecastSectionProps> = ({
                         {h.windStrength}
                       </span>{' '}
                       <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                        ({h.windSpeed} km/h {h.windDirectionCardinal})
+                        ({formatKnots(h.windSpeed)} {h.windDirectionCardinal})
                       </span>
                     </td>
                     <td className="py-3 px-4">

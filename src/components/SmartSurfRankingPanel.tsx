@@ -19,6 +19,7 @@ import {
   createObservationRecord,
   deleteObservation,
   exportObservationsJson,
+  formatKnots,
   loadObservations,
   rankSpotsAtHour,
   saveObservation,
@@ -445,10 +446,10 @@ export const SmartSurfRankingPanel: React.FC<SmartSurfRankingPanelProps> = ({
                 {featuredAnalysis.wind.orientation}
               </div>
               <div className="font-mono text-[11px] text-zinc-600 dark:text-zinc-400 mt-0.5">
-                {featuredAnalysis.wind.speedKmh ?? '--'} km/h{' '}
+                {formatKnots(featuredAnalysis.wind.speedKmh)}{' '}
                 {featuredAnalysis.wind.directionCardinal}
                 {featuredAnalysis.wind.gustsKmh
-                  ? ` (raj. ${featuredAnalysis.wind.gustsKmh})`
+                  ? ` (raj. ${formatKnots(featuredAnalysis.wind.gustsKmh)})`
                   : ''}
               </div>
             </div>

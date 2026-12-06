@@ -122,3 +122,16 @@ export function computeWaveEnergyKj(
   if (waveHeightM <= 0 || periodS <= 0) return 0;
   return Math.round(waveHeightM * waveHeightM * periodS * 28);
 }
+
+/** Convert wind speed from km/h to knots (nós). 1 nó = 1.852 km/h. */
+export function kmhToKnots(kmh: number | null | undefined): number {
+  if (kmh === null || kmh === undefined || !Number.isFinite(kmh)) return 0;
+  return Math.round(kmh / 1.852);
+}
+
+/** Format a wind speed in km/h as knots string in Brazilian Portuguese (e.g. "8 nós", "1 nó"). */
+export function formatKnots(kmh: number | null | undefined): string {
+  if (kmh === null || kmh === undefined || !Number.isFinite(kmh)) return '--';
+  const kt = kmhToKnots(kmh);
+  return kt === 1 ? '1 nó' : `${kt} nós`;
+}

@@ -1,4 +1,4 @@
-import {cardinalToPtBr} from './math.ts';
+import {cardinalToPtBr, formatKnots} from './math.ts';
 import type {
   DataReliabilityReport,
   RuleJustification,
@@ -62,21 +62,21 @@ export function buildRuleJustification(params: {
   if (wind.speedKmh !== null) {
     if (breakdown.wind.status === 'favoravel') {
       positiveReasons.push(
-        `Vento ${windTypeTxt} ${windForceTxt} (${wind.speedKmh} km/h de ${windDirPt}).`
+        `Vento ${windTypeTxt} ${windForceTxt} (${formatKnots(wind.speedKmh)} de ${windDirPt}).`
       );
     } else if (breakdown.wind.status === 'neutro') {
       positiveReasons.push(
-        `Vento ${windTypeTxt} ${windForceTxt} (${wind.speedKmh} km/h de ${windDirPt}).`
+        `Vento ${windTypeTxt} ${windForceTxt} (${formatKnots(wind.speedKmh)} de ${windDirPt}).`
       );
     } else {
       negativeReasons.push(
-        `Vento ${windTypeTxt} ${windForceTxt} (${wind.speedKmh} km/h de ${windDirPt}) atrapalhando o mar.`
+        `Vento ${windTypeTxt} ${windForceTxt} (${formatKnots(wind.speedKmh)} de ${windDirPt}) atrapalhando o mar.`
       );
     }
 
     if (wind.gustImpact === 'Prejudicial' && wind.gustsKmh !== null) {
       negativeReasons.push(
-        `Rajadas fortes de ${wind.gustsKmh} km/h deixam o mar mexido.`
+        `Rajadas fortes de ${formatKnots(wind.gustsKmh)} deixam o mar mexido.`
       );
     }
   } else {
@@ -198,7 +198,7 @@ export function buildRuleJustification(params: {
     summaryParts.push(criticalAlerts[0]);
     if (wind.speedKmh !== null) {
       summaryParts.push(
-        `Vento ${windTypeTxt} ${windForceTxt} (${wind.speedKmh} km/h).`
+        `Vento ${windTypeTxt} ${windForceTxt} (${formatKnots(wind.speedKmh)}).`
       );
     }
   } else {
@@ -207,7 +207,7 @@ export function buildRuleJustification(params: {
         ? `${swell.waveHeightM.toFixed(1).replace('.', ',')}m`
         : '--';
     summaryParts.push(
-      `Ondas de ${hFmt} (${swell.powerLabel.toLowerCase()}) com swell de ${swellDirPt}, vento ${windTypeTxt} ${windForceTxt} (${wind.speedKmh ?? '--'} km/h).`
+      `Ondas de ${hFmt} (${swell.powerLabel.toLowerCase()}) com swell de ${swellDirPt}, vento ${windTypeTxt} ${windForceTxt} (${formatKnots(wind.speedKmh)}).`
     );
   }
   if (reliabilityNote) {

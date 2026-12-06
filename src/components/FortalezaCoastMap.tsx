@@ -1,6 +1,7 @@
 import React from 'react';
 import {ArrowRight} from 'lucide-react';
 import type {FortalezaSpot, SpotForecastResponse} from '../types/surf.ts';
+import {formatKnots} from '../engine/math.ts';
 
 interface FortalezaCoastMapProps {
   spots: FortalezaSpot[];
@@ -228,7 +229,7 @@ export const FortalezaCoastMap: React.FC<FortalezaCoastMapProps> = ({
                   y="12"
                   className="fill-zinc-100 text-[11px] font-mono font-semibold"
                 >
-                  {selectedForecast.currentCondition.windSpeed} km/h (
+                  {formatKnots(selectedForecast.currentCondition.windSpeed)} (
                   {selectedForecast.currentCondition.windType})
                 </text>
               </g>

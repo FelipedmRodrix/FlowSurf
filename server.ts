@@ -6,7 +6,7 @@ import {fileURLToPath} from 'url';
 import {createServer as createViteServer} from 'vite';
 import zlib from 'zlib';
 import {FORTALEZA_SPOTS, getFortalezaSpotById} from './src/data/fortalezaSpots.ts';
-import {analyzeHourlyCondition} from './src/engine/index.ts';
+import {analyzeHourlyCondition, formatKnots} from './src/engine/index.ts';
 import type {
   DailySummary,
   DayForecast,
@@ -1083,7 +1083,7 @@ function buildDailySummary(
   const predominantCurrent = predominantValue(
     surfableHours.map((h) => h.currentStrength)
   );
-  const bestWindCondition = `${classifyWindStrength(minWindSpeed)} (${minWindSpeed} km/h ${lightestWindHour.windDirectionCardinal}) às ${lightestWindHour.timeLabel}`;
+  const bestWindCondition = `${classifyWindStrength(minWindSpeed)} (${formatKnots(minWindSpeed)} ${lightestWindHour.windDirectionCardinal}) às ${lightestWindHour.timeLabel}`;
 
   // Find low and high tide extremes during daylight
   let minTide = surfableHours[0] || hours[0];
@@ -1170,7 +1170,7 @@ function buildDailySummary(
   if (bestHour.waveHeight < 0.6 || bestHour.waveEnergyKj < 28) {
     spotFitDiagnosis = `Baixa qualidade para o surf em ${spot.name} (${predominantWaveHeight.toFixed(1).replace('.', ',')}m • ${predominantWaveEnergyKj} kJ): ${bestHour.tideFitReason}.`;
   } else if (isLowQualityDay) {
-    spotFitDiagnosis = `Condição fraca em ${spot.name}: ${bestHour.tideFitReason}, com ${predominantWindStrength.toLowerCase()} (${avgWindSpeed} km/h) e ${predominantWavePowerLabel.toLowerCase()} (${predominantWaveEnergyKj} kJ).`;
+    spotFitDiagnosis = `Condição fraca em ${spot.name}: ${bestHour.tideFitReason}, com ${predominantWindStrength.toLowerCase()} (${formatKnots(avgWindSpeed)}) e ${predominantWavePowerLabel.toLowerCase()}.`;
   } else if (
     sessionWindows.length > 1 &&
     sessionWindows[0].qualityScore >= 4.8 &&
@@ -1181,7 +1181,7 @@ function buildDailySummary(
     spotFitDiagnosis = `${bestHour.tideFitReason}. Melhor janela às ${bestTimeWindow} com ondas de ${bestHour.waveHeight.toFixed(1).replace('.', ',')}m e maré ${bestHour.tideState.toLowerCase()} (${bestHour.tideHeight.toFixed(1).replace('.', ',')}m).`;
   }
 
-  const summaryText = `${spotFitDiagnosis} Swell de ${predominantSwellDirection} (${predominantPeriod}s) e ${predominantWindStrength.toLowerCase()} (${avgWindSpeed} km/h).`;
+  const summaryText = `${spotFitDiagnosis} Swell de ${predominantSwellDirection} (${predominantPeriod}s) e ${predominantWindStrength.toLowerCase()} (${formatKnots(avgWindSpeed)}).`;
 
   const topScores100 = [...surfableHours]
     .sort(

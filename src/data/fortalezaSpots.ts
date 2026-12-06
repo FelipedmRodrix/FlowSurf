@@ -172,7 +172,7 @@ export const FORTALEZA_SPOTS: FortalezaSpot[] = [
     idealWindDirections: ['S', 'SSE', 'SE'],
     idealTide: 'Maré intermediária (0,9m a 1,95m — Enchendo ou Vazando)',
     tideRuleType: 'meia-pra-cima',
-    idealWindRule: 'Prefere vento fraco a moderado pela manhã (≤ 17 km/h)',
+    idealWindRule: 'Prefere vento fraco a moderado pela manhã (≤ 9 nós)',
     fitRuleSummary:
       'Bancadas de areia variáveis no litoral oeste: funciona melhor na maré intermediária (0,9m a 1,95m) com boa exposição a swells de Norte/Nordeste e vento controlado.',
     bottomType: 'Bancadas de areia abertas e variáveis',
@@ -210,9 +210,9 @@ export const FORTALEZA_SPOTS: FortalezaSpot[] = [
     idealWindDirections: ['S', 'SSW', 'SW', 'SE'],
     idealTide: 'Meia-maré (Enchendo ou Secando), desde que sem vento forte',
     tideRuleType: 'sem-vento-e-correnteza',
-    idealWindRule: 'Só fica boa quando o vento está fraco (≤ 15 km/h) e a correnteza não está forte',
+    idealWindRule: 'Só fica boa quando o vento está fraco (≤ 8 nós) e a correnteza não está forte',
     fitRuleSummary:
-      'Só fica boa quando não tem vento (vento fraco ≤ 15 km/h) e a correnteza não está forte. Com vento forte o mar fica mexido e com muita correnteza lateral.',
+      'Só fica boa quando não tem vento (vento fraco ≤ 8 nós) e a correnteza não está forte. Com vento forte o mar fica mexido e com muita correnteza lateral.',
     bottomType: 'Fundo de areia aberto (Beach break)',
     level: 'Todos os níveis (depende do vento e correnteza)',
     jettyProtection: 0.1,
@@ -220,7 +220,7 @@ export const FORTALEZA_SPOTS: FortalezaSpot[] = [
     description:
       'Praia aberta que recebe muita ondulação, mas é extremamente sensível ao vento alísio. Só funciona de verdade nas janelas de vento fraco e correnteza controlada (geralmente às 05h–07h30 da manhã).',
     localTips: [
-      'Se o vento passar de 17 km/h na Praia do Futuro, a correnteza aperta e a onda estraga — migre para Leste-Oeste, Iracema ou Portão.',
+      'Se o vento passar de 9 nós na Praia do Futuro, a correnteza aperta e a onda estraga — migre para Leste-Oeste, Iracema ou Portão.',
       'Nos dias raros de vento fraco e swell de 10s+, oferece excelentes valas na meia-maré.',
     ],
     hazards: [

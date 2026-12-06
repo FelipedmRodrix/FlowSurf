@@ -2,6 +2,7 @@ import React from 'react';
 import {X, Navigation} from 'lucide-react';
 import type {FortalezaSpot, HourlyForecast} from '../types/surf.ts';
 import {getConditionBadgeStyle} from './DayForecastSection.tsx';
+import {formatKnots} from '../engine/math.ts';
 
 interface HourDetailModalProps {
   hour: HourlyForecast | null;
@@ -105,10 +106,10 @@ export const HourDetailModal: React.FC<HourDetailModalProps> = ({
               </span>
             </div>
             <div className="text-xl font-semibold text-zinc-900 dark:text-zinc-100 font-mono tabular-nums">
-              {hour.windSpeed} km/h ({hour.windDirectionCardinal})
+              {formatKnots(hour.windSpeed)} ({hour.windDirectionCardinal})
             </div>
             <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-snug pt-1.5 border-t border-[#dcd3c2] dark:border-zinc-800">
-              {hour.windType} · Rajadas {hour.windGusts} km/h ·{' '}
+              {hour.windType} · Rajadas {formatKnots(hour.windGusts)} ·{' '}
               {hour.currentStrength}
             </p>
           </div>
@@ -213,7 +214,7 @@ export const HourDetailModal: React.FC<HourDetailModalProps> = ({
             <strong>{hour.tideState}</strong> (
             {hour.tideHeight.toFixed(1).replace('.', ',')}m),{' '}
             <strong>{hour.windStrength.toLowerCase()}</strong> de{' '}
-            {hour.windSpeed} km/h ({hour.windDirectionCardinal}), ondas com{' '}
+            {formatKnots(hour.windSpeed)} ({hour.windDirectionCardinal}), ondas com{' '}
             <strong>{hour.wavePowerLabel.toLowerCase()}</strong> (
             {hour.waveEnergyKj} kJ) e swell de{' '}
             <strong>

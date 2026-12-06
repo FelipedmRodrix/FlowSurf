@@ -18,9 +18,12 @@ import {
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 import {FORTALEZA_SPOTS} from './data/fortalezaSpots.ts';
-import {cardinalToPtBr} from './engine/math.ts';
+import {cardinalToPtBr, formatKnots} from './engine/math.ts';
+import {getDayTideExtremes} from './lib/tideExtremes.ts';
 import type {
   DayForecast,
   FortalezaSpot,
@@ -378,6 +381,29 @@ export default function App() {
     spotsOnSelectedDate.find((item) => item.spot.id === currentSpot.id) ||
     spotsOnSelectedDate[0];
   const selectedSpotDay = selectedSpotEntry?.day || activeDay;
+  const selectedSpotPrevDay =
+    safeDayIndex > 0
+      ? selectedSpotEntry?.forecast?.days?.[safeDayIndex - 1] ||
+        referenceDays[safeDayIndex - 1]
+      : undefined;
+  const selectedSpotNextDay =
+    safeDayIndex + 1 < referenceDays.length
+      ? selectedSpotEntry?.forecast?.days?.[safeDayIndex + 1] ||
+        referenceDays[safeDayIndex + 1]
+      : undefined;
+  const selectedDayTideExtremes = selectedSpotDay
+    ? getDayTideExtremes(
+        selectedSpotDay,
+        selectedSpotPrevDay,
+        selectedSpotNextDay
+      )
+    : [];
+  const selectedDayCheias = selectedDayTideExtremes.filter(
+    (e) => e.type === 'Cheia'
+  );
+  const selectedDaySecas = selectedDayTideExtremes.filter(
+    (e) => e.type === 'Seca'
+  );
   const selectedSpotHourData: HourlyForecast | undefined =
     selectedSpotDay?.hours.find((h) => h.hour === selectedHomeHour) ||
     selectedSpotDay?.hours.find((h) => h.hour === 6) ||
@@ -934,18 +960,60 @@ export default function App() {
                       </p>
                     </div>
 
-                    {/* Nota 0–100 do motor determinístico */}
-                    <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 px-3.5 py-2 text-right shrink-0">
-                      <div className="text-[10px] font-mono uppercase text-zinc-500 dark:text-zinc-400">
-                        Nota ({selectedSpotHourData.timeLabel})
+                    {/* Nota 0–100 + Horários de Maré Cheia e Maré Seca no Dia */}
+                    <div className="flex items-stretch gap-2.5 w-full lg:w-auto shrink-0">
+                      <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 px-3.5 py-2 text-center shrink-0 flex flex-col justify-center">
+                        <div className="text-[10px] font-mono uppercase text-zinc-500 dark:text-zinc-400">
+                          Nota ({selectedSpotHourData.timeLabel})
+                        </div>
+                        <div className="text-2xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-100 leading-tight mt-0.5">
+                          {selectedSpotHourData.score100 ??
+                            Math.round(selectedSpotHourData.qualityScore * 10)}
+                          <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
+                            /100
+                          </span>
+                        </div>
                       </div>
-                      <div className="text-2xl font-bold font-mono tabular-nums text-zinc-900 dark:text-zinc-100 leading-tight">
-                        {selectedSpotHourData.score100 ??
-                          Math.round(selectedSpotHourData.qualityScore * 10)}
-                        <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">
-                          /100
-                        </span>
-                      </div>
+
+                      {selectedDayTideExtremes.length > 0 && (
+                        <div className="flex-1 lg:flex-initial rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 px-3 py-2 flex flex-col justify-center gap-1 min-w-0">
+                          <div className="text-[10px] font-mono uppercase text-zinc-500 dark:text-zinc-400">
+                            Extremos da Maré
+                          </div>
+                          {selectedDayCheias.length > 0 && (
+                            <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100">
+                              <ArrowUp className="w-3 h-3 text-sky-600 dark:text-sky-400 shrink-0" />
+                              <span className="font-sans text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0">
+                                Cheia
+                              </span>
+                              <span className="font-semibold truncate">
+                                {selectedDayCheias
+                                  .map(
+                                    (c) =>
+                                      `${c.timeFormatted} (${c.height.toFixed(1).replace('.', ',')}m)`
+                                  )
+                                  .join(' · ')}
+                              </span>
+                            </div>
+                          )}
+                          {selectedDaySecas.length > 0 && (
+                            <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100">
+                              <ArrowDown className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                              <span className="font-sans text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0">
+                                Seca
+                              </span>
+                              <span className="font-semibold truncate">
+                                {selectedDaySecas
+                                  .map(
+                                    (s) =>
+                                      `${s.timeFormatted} (${s.height.toFixed(1).replace('.', ',')}m)`
+                                  )
+                                  .join(' · ')}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -1005,7 +1073,7 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* 2. Vento (Tipo + Potência) */}
+                    {/* 2. Vento (Tipo + Potência em nós) */}
                     <div className="rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 p-3.5">
                       <div className="text-xs text-zinc-500 dark:text-zinc-400">
                         Vento
@@ -1013,18 +1081,19 @@ export default function App() {
                       <div className="text-base font-semibold text-zinc-900 dark:text-zinc-100 mt-1">
                         {selectedSpotHourData.windType.startsWith('Maral')
                           ? 'Maral'
-                          : selectedSpotHourData.windType}{' '}
-                        <span className="text-sm font-normal text-zinc-600 dark:text-zinc-400">
-                          ·{' '}
+                          : selectedSpotHourData.windType}
+                      </div>
+                      <div className="text-xs font-mono text-zinc-700 dark:text-zinc-300 mt-0.5">
+                        <span className="font-sans">
                           {selectedSpotHourData.windStrength.replace(
                             'Vento ',
                             ''
                           )}
-                        </span>
+                        </span>{' '}
+                        · {formatKnots(selectedSpotHourData.windSpeed)}
                       </div>
                       <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 mt-0.5">
-                        {selectedSpotHourData.windSpeed} km/h (raj.{' '}
-                        {selectedSpotHourData.windGusts} km/h)
+                        Rajadas {formatKnots(selectedSpotHourData.windGusts)}
                       </div>
                     </div>
 
@@ -1108,18 +1177,8 @@ export default function App() {
             {selectedSpotDay && (
               <TideTableChart
                 day={selectedSpotDay}
-                prevDay={
-                  safeDayIndex > 0
-                    ? selectedSpotEntry?.forecast?.days?.[safeDayIndex - 1] ||
-                      referenceDays[safeDayIndex - 1]
-                    : undefined
-                }
-                nextDay={
-                  safeDayIndex + 1 < referenceDays.length
-                    ? selectedSpotEntry?.forecast?.days?.[safeDayIndex + 1] ||
-                      referenceDays[safeDayIndex + 1]
-                    : undefined
-                }
+                prevDay={selectedSpotPrevDay}
+                nextDay={selectedSpotNextDay}
               />
             )}
           </div>

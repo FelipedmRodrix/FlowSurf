@@ -1,4 +1,10 @@
-import {cardinalToPtBr, clamp, linearRatio, roundTo} from './math.ts';
+import {
+  cardinalToPtBr,
+  clamp,
+  formatKnots,
+  linearRatio,
+  roundTo,
+} from './math.ts';
 import type {
   DataReliabilityReport,
   FactorScoreDetail,
@@ -144,7 +150,7 @@ export function calculateSurfScore(params: {
       const isGustBlocker =
         (isOpenBeach && wind.gustsKmh >= rule.wind.gustCriticalKmh) ||
         wind.gustsKmh >= rule.wind.gustCriticalKmh + 6;
-      const msg = `Vento com rajadas fortes (${wind.gustsKmh} km/h) deixando o mar mexido.`;
+      const msg = `Vento com rajadas fortes (${formatKnots(wind.gustsKmh)}) deixando o mar mexido.`;
       penalties.push({
         code: 'WIND_GUSTS_SEVERE',
         factor: 'vento',
@@ -164,7 +170,7 @@ export function calculateSurfScore(params: {
         code: 'WIND_GUSTS_MODERATE',
         factor: 'vento',
         pointsDeducted: isOpenBeach ? 5 : 3,
-        reason: `Rajadas moderadas (${wind.gustsKmh} km/h) deixam a superfície irregular.`,
+        reason: `Rajadas moderadas (${formatKnots(wind.gustsKmh)}) deixam a superfície irregular.`,
         isCriticalBlocker: false,
       });
     }
@@ -180,7 +186,7 @@ export function calculateSurfScore(params: {
         (wind.speedKmh > rule.wind.idealMaxSpeedKmh &&
           currentStrength === 'Correnteza Forte'))
     ) {
-      const msg = `Vento ${wind.orientation.toLowerCase()} (${wind.speedKmh} km/h) e ${currentStrength.toLowerCase()} deixam o mar mexido em ${rule.shortName}.`;
+      const msg = `Vento ${wind.orientation.toLowerCase()} (${formatKnots(wind.speedKmh)}) e ${currentStrength.toLowerCase()} deixam o mar mexido em ${rule.shortName}.`;
       penalties.push({
         code: 'OPEN_BEACH_WIND_BLOCKER',
         factor: 'vento',
@@ -194,7 +200,7 @@ export function calculateSurfScore(params: {
       wind.orientation === 'Maral Forte' &&
       effSpeed > rule.wind.moderateMaxSpeedKmh
     ) {
-      const msg = `Vento maral forte (${wind.speedKmh} km/h) estragando a formação das ondas.`;
+      const msg = `Vento maral forte (${formatKnots(wind.speedKmh)}) estragando a formação das ondas.`;
       penalties.push({
         code: 'STRONG_ONSHORE',
         factor: 'vento',

@@ -99,6 +99,15 @@ export default function App() {
 
   const {isOnline} = useOnlineStatus();
   const isInitialPageLoadRef = useRef<boolean>(true);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollAppToTop = useCallback((smooth = false) => {
+    const behavior: ScrollBehavior = smooth ? 'smooth' : 'auto';
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTo({top: 0, behavior});
+    }
+    window.scrollTo({top: 0, behavior});
+  }, []);
 
   // Refs & state for horizontal drag-to-scroll and Left/Right arrow buttons on the 30-day date filter
   const dateFilterScrollRef = useRef<HTMLDivElement | null>(null);
@@ -295,6 +304,7 @@ export default function App() {
   const {pullDistance, isPulling, isRefreshing, isReadyToRefresh} =
     usePullToRefresh({
       onRefresh: handlePullToRefresh,
+      scrollContainerRef,
       enabled: !modalHour,
     });
 
@@ -310,7 +320,7 @@ export default function App() {
     }
     if (navigateToForecast) {
       setActiveTab('previsao');
-      window.scrollTo({top: 0, behavior: 'smooth'});
+      scrollAppToTop(false);
     }
   };
 
@@ -398,15 +408,16 @@ export default function App() {
     selectedSpotDay?.hours[0];
 
   return (
-    <div className="min-h-screen bg-[#f2ede4] dark:bg-[#18191c] text-zinc-900 dark:text-zinc-100 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12 flex flex-col transition-colors duration-150">
+    <div className="h-full overflow-hidden md:h-auto md:min-h-screen md:overflow-visible bg-[#f2ede4] dark:bg-[#18191c] text-zinc-900 dark:text-zinc-100 md:pb-12 flex flex-col transition-colors duration-150">
       {/* Top Bar following the strict 3-zone contract */}
-      <header className="sticky top-0 z-30 min-h-14 pt-[env(safe-area-inset-top)] bg-[#f7f3eb] dark:bg-[#1e2024] border-b border-[#ded6c6] dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between gap-8">
+      <header className="shrink-0 md:sticky md:top-0 z-30 min-h-14 pt-[env(safe-area-inset-top)] bg-[#f7f3eb] dark:bg-[#1e2024] border-b border-[#ded6c6] dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between gap-8">
         {/* Zone 1: Brand icon + wordmark */}
         <a
           href="#inicio"
           onClick={(e) => {
             e.preventDefault();
             setActiveTab('inicio');
+            scrollAppToTop(false);
           }}
           className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 whitespace-nowrap shrink-0"
         >
@@ -431,7 +442,10 @@ export default function App() {
           ).map((item) => (
             <button
               key={item.id}
-              onClick={() => setActiveTab(item.id)}
+              onClick={() => {
+                setActiveTab(item.id);
+                scrollAppToTop(false);
+              }}
               className={`px-4 py-2 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === item.id
                   ? 'bg-zinc-900 text-[#faf7f2] dark:bg-zinc-100 dark:text-zinc-950 font-semibold'
@@ -449,6 +463,12 @@ export default function App() {
         </div>
       </header>
 
+      {/* Dedicated Scrollable App-Shell Viewport (mobile scrolls inside here so bottom nav NEVER floats or overlaps on iOS) */}
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain md:overflow-visible flex flex-col"
+        style={{WebkitOverflowScrolling: 'touch'}}
+      >
       {/* Pull-to-Refresh Indicator (expands smoothly when pulling down from top of screen) */}
       <div
         aria-live="polite"
@@ -946,39 +966,39 @@ export default function App() {
                       </div>
 
                       {selectedDayTideExtremes.length > 0 && (
-                        <div className="flex-1 lg:flex-initial rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 px-3 py-2 flex flex-col justify-center gap-1 min-w-0">
+                        <div className="flex-1 lg:flex-initial rounded-lg bg-[#f2ede4] dark:bg-[#1a1c20] border border-[#dcd3c2] dark:border-zinc-800 px-3 py-2 flex flex-col justify-center gap-1.5 min-w-0">
                           <div className="text-[10px] font-mono uppercase text-zinc-500 dark:text-zinc-400">
                             Extremos da Maré
                           </div>
                           {selectedDayCheias.length > 0 && (
-                            <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100">
-                              <ArrowUp className="w-3 h-3 text-sky-600 dark:text-sky-400 shrink-0" />
+                            <div className="flex items-start gap-1.5 text-[11px] sm:text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100 leading-snug">
+                              <ArrowUp className="w-3 h-3 text-sky-600 dark:text-sky-400 shrink-0 mt-0.5" />
                               <span className="font-sans text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0">
                                 Cheia
                               </span>
-                              <span className="font-semibold truncate">
-                                {selectedDayCheias
-                                  .map(
-                                    (c) =>
-                                      `${c.timeFormatted} (${c.height.toFixed(1).replace('.', ',')}m)`
-                                  )
-                                  .join(' · ')}
+                              <span className="font-semibold flex flex-wrap gap-x-1.5 gap-y-0.5">
+                                {selectedDayCheias.map((c, i) => (
+                                  <span key={c.timeFormatted} className="whitespace-nowrap">
+                                    {i > 0 ? '· ' : ''}
+                                    {c.timeFormatted} ({c.height.toFixed(1).replace('.', ',')}m)
+                                  </span>
+                                ))}
                               </span>
                             </div>
                           )}
                           {selectedDaySecas.length > 0 && (
-                            <div className="flex items-center gap-1.5 text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100">
-                              <ArrowDown className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" />
+                            <div className="flex items-start gap-1.5 text-[11px] sm:text-xs font-mono tabular-nums text-zinc-900 dark:text-zinc-100 leading-snug">
+                              <ArrowDown className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                               <span className="font-sans text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0">
                                 Seca
                               </span>
-                              <span className="font-semibold truncate">
-                                {selectedDaySecas
-                                  .map(
-                                    (s) =>
-                                      `${s.timeFormatted} (${s.height.toFixed(1).replace('.', ',')}m)`
-                                  )
-                                  .join(' · ')}
+                              <span className="font-semibold flex flex-wrap gap-x-1.5 gap-y-0.5">
+                                {selectedDaySecas.map((s, i) => (
+                                  <span key={s.timeFormatted} className="whitespace-nowrap">
+                                    {i > 0 ? '· ' : ''}
+                                    {s.timeFormatted} ({s.height.toFixed(1).replace('.', ',')}m)
+                                  </span>
+                                ))}
                               </span>
                             </div>
                           )}
@@ -988,7 +1008,10 @@ export default function App() {
                   </div>
 
                   {/* Seletor compacto de horário */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  <div
+                    data-no-ptr="true"
+                    className="flex items-center gap-1.5 overflow-x-auto no-scrollbar"
+                  >
                     {homeHourOptions.map((hr) => {
                       const isSel = hr === selectedSpotHourData.hour;
                       const isNow =
@@ -1075,8 +1098,8 @@ export default function App() {
                       <div className="text-xs text-zinc-500 dark:text-zinc-400">
                         Lado do Swell
                       </div>
-                      <div className="text-base font-semibold text-zinc-900 dark:text-zinc-100 mt-1 flex items-center gap-1.5">
-                        <span className="truncate">
+                      <div className="text-[15px] sm:text-base font-semibold text-zinc-900 dark:text-zinc-100 mt-1 flex items-center gap-1.5 leading-snug">
+                        <span>
                           {cardinalToPtBr(
                             selectedSpotHourData.swellDirectionCardinal
                           )}
@@ -1290,16 +1313,15 @@ export default function App() {
           Atualização Automática ao Recarregar · Modo Offline Ativo
         </div>
       </footer>
+      </div>
 
-      {/* Mobile Fixed Bottom Navigation Bar (pinned reliably to viewport bottom on iOS Safari/PWA) */}
+      {/* Mobile Bottom Navigation Bar (native App-Shell flex child — NEVER floats over content on iOS Safari/PWA) */}
       <nav
         aria-label="Navegação principal mobile"
         style={{
           paddingBottom: 'calc(0.375rem + env(safe-area-inset-bottom))',
-          transform: 'translate3d(0, 0, 0)',
-          WebkitTransform: 'translate3d(0, 0, 0)',
         }}
-        className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-[#f7f3eb] dark:bg-[#1e2024] border-t border-[#ded6c6] dark:border-zinc-800 grid grid-cols-3 items-center gap-1.5 px-3 pt-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
+        className="md:hidden shrink-0 z-40 bg-[#f7f3eb] dark:bg-[#1e2024] border-t border-[#ded6c6] dark:border-zinc-800 grid grid-cols-3 items-center gap-1.5 px-3 pt-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
       >
         {(
           [
@@ -1318,7 +1340,7 @@ export default function App() {
               key={id}
               onClick={() => {
                 setActiveTab(id);
-                window.scrollTo({top: 0, behavior: 'auto'});
+                scrollAppToTop(false);
               }}
               className={`min-h-[56px] flex flex-col items-center justify-center rounded-xl transition-colors cursor-pointer ${
                 isActive

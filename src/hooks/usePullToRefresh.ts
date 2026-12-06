@@ -1,7 +1,9 @@
+import type React from 'react';
 import {useEffect, useRef, useState} from 'react';
 
 interface UsePullToRefreshOptions {
   onRefresh: () => Promise<void> | void;
+  scrollContainerRef?: React.RefObject<HTMLElement | null>;
   thresholdPx?: number;
   maxPullPx?: number;
   enabled?: boolean;
@@ -16,11 +18,13 @@ export interface PullToRefreshState {
 
 /**
  * Native-feeling Pull-to-Refresh hook for mobile web & standalone PWA (iOS/Android).
- * Activates only when pulling straight down from the top of the page (scrollY <= 2)
+ * Supports both an app-shell inner scroll container (`scrollContainerRef`) and window scrolling.
+ * Activates only when pulling straight down from the top (scrollTop <= 2)
  * and ignores horizontal scrolls or elements marked with `data-no-ptr="true"`.
  */
 export function usePullToRefresh({
   onRefresh,
+  scrollContainerRef,
   thresholdPx = 68,
   maxPullPx = 104,
   enabled = true,
@@ -41,11 +45,18 @@ export function usePullToRefresh({
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return;
 
-    const getScrollTop = () =>
-      window.scrollY ||
-      document.documentElement.scrollTop ||
-      document.body.scrollTop ||
-      0;
+    const getScrollTop = () => {
+      const container = scrollContainerRef?.current;
+      if (container && container.scrollHeight > container.clientHeight + 1) {
+        return container.scrollTop;
+      }
+      return (
+        window.scrollY ||
+        document.documentElement.scrollTop ||
+        document.body.scrollTop ||
+        0
+      );
+    };
 
     const isIgnoredTarget = (target: EventTarget | null): boolean => {
       if (!(target instanceof Element)) return false;

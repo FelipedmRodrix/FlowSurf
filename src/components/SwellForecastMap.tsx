@@ -1025,13 +1025,13 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
             </div>
           )}
 
-          {/* Top-left probe readout (when user taps ocean) or subtle hint */}
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="absolute top-2.5 left-2.5 z-20 max-w-[240px]"
-          >
-            {probePoint && probeReading ? (
-              <div className="rounded-lg bg-zinc-950/88 text-white border border-white/15 backdrop-blur-xs px-3 py-2 shadow-lg space-y-1">
+          {/* Top-left probe readout when user taps ocean */}
+          {probePoint && probeReading && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute top-2.5 left-2.5 z-30 max-w-[230px]"
+            >
+              <div className="rounded-lg bg-zinc-950/90 text-white border border-white/15 backdrop-blur-xs px-3 py-2 shadow-lg space-y-1">
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-300">
                     Ponto no Mar
@@ -1063,12 +1063,15 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
                   </strong>
                 </div>
               </div>
-            ) : (
-              <div className="rounded-md bg-zinc-950/60 text-white/90 border border-white/10 backdrop-blur-xs px-2.5 py-1 text-[10px] font-medium">
-                Toque no mar para medir
-              </div>
-            )}
-          </div>
+            </div>
+          )}
+
+          {/* Subtle tap hint at bottom-left so it never overlaps the top-right provenance badge */}
+          {!probePoint && (
+            <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-20 rounded-md bg-zinc-950/65 text-white/90 border border-white/10 backdrop-blur-xs px-2 py-0.5 text-[10px] font-medium">
+              Toque no mar para medir
+            </div>
+          )}
 
           {/* Top-right honest data-provenance badge: Direct 10d Marine Model vs Extended 30d GFS Wind Projection */}
           <div className="pointer-events-none absolute top-2.5 right-2.5 z-20">
@@ -1076,17 +1079,25 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
               className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-mono font-semibold backdrop-blur-xs shadow-xs ${
                 isDirectMarineFrame
                   ? 'bg-zinc-950/75 text-emerald-200 border-emerald-400/35'
-                  : 'bg-zinc-950/82 text-amber-200 border-amber-400/45'
+                  : isLoadingGrid && activeDayIndex < 10
+                    ? 'bg-zinc-950/75 text-sky-200 border-sky-400/35'
+                    : 'bg-zinc-950/82 text-amber-200 border-amber-400/45'
               }`}
             >
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
-                  isDirectMarineFrame ? 'bg-emerald-400' : 'bg-amber-400'
+                  isDirectMarineFrame
+                    ? 'bg-emerald-400'
+                    : isLoadingGrid && activeDayIndex < 10
+                      ? 'bg-sky-400 animate-pulse'
+                      : 'bg-amber-400'
                 }`}
               />
               {isDirectMarineFrame
                 ? `Modelo Marítimo · Dia ${activeDayIndex + 1}/${mapDays.length}`
-                : `Tendência GFS 30d · Dia ${activeDayIndex + 1}/${mapDays.length}`}
+                : isLoadingGrid && activeDayIndex < 10
+                  ? 'Carregando grade marítima...'
+                  : `Tendência GFS 30d · Dia ${activeDayIndex + 1}/${mapDays.length}`}
             </div>
           </div>
 
@@ -1138,8 +1149,11 @@ export const SwellForecastMap: React.FC<SwellForecastMapProps> = ({
             >
               {scaleMeta.bands.map((band, idx) => {
                 const isFortBand = idx === fortalezaBandIdx;
-                // On narrow mobile screens, keep labels crisp without crowding
-                const showLabelOnMobile = idx % 2 === 0 || idx === scaleMeta.bands.length - 1;
+                // On narrow mobile screens, skip penultimate label so last two ticks never touch
+                const isLast = idx === scaleMeta.bands.length - 1;
+                const isPenultimate = idx === scaleMeta.bands.length - 2;
+                const showLabelOnMobile =
+                  isLast || (idx % 2 === 0 && !isPenultimate);
                 return (
                   <div
                     key={band.label}

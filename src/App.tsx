@@ -48,7 +48,7 @@ import {
   getConditionBadgeStyle,
 } from './components/DayForecastSection.tsx';
 import {HourDetailModal} from './components/HourDetailModal.tsx';
-import {FortalezaCoastMap} from './components/FortalezaCoastMap.tsx';
+import {SwellForecastMap} from './components/SwellForecastMap.tsx';
 import {TideTableChart} from './components/TideTableChart.tsx';
 import {SmartSurfRankingPanel} from './components/SmartSurfRankingPanel.tsx';
 
@@ -87,6 +87,7 @@ export default function App() {
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [mapRefreshSignal, setMapRefreshSignal] = useState<number>(0);
 
   const [lastUpdatedIso, setLastUpdatedIso] = useState<string>('');
   const [isFromCache, setIsFromCache] = useState<boolean>(false);
@@ -256,6 +257,7 @@ export default function App() {
 
     // 1. Clear local forecast storage and runtime Open-Meteo/API HTTP caches
     clearForecastLocalCache();
+    setMapRefreshSignal((prev) => prev + 1);
     try {
       if ('caches' in window) {
         const keys = await caches.keys();
@@ -576,7 +578,8 @@ export default function App() {
           </div>
         )}
 
-        {/* 1. SELETOR DE DATA (compacto e limpo) */}
+        {/* 1. SELETOR DE DATA (compacto e limpo — oculto no Mapa, que tem sua própria linha do tempo interativa) */}
+        {activeTab !== 'mapa' && (
         <section
           aria-label="Selecionar data da previsão"
           className="space-y-2"
@@ -841,6 +844,7 @@ export default function App() {
             </button>
           </div>
         </section>
+        )}
 
         {/* TAB 1: INÍCIO — Minimalista e direto: Data (acima) -> Pico -> Condições do Pico -> Tábua da Maré */}
         {activeTab === 'inicio' && (
@@ -1449,12 +1453,12 @@ export default function App() {
 
         {/* TAB 4: MAPA */}
         {activeTab === 'mapa' && (
-          <FortalezaCoastMap
-            spots={FORTALEZA_SPOTS}
-            overviewForecasts={overviewForecasts}
-            selectedSpotId={selectedSpotId}
-            onSelectSpot={(id) => handleSelectSpot(id, false, true)}
-            onOpenFullForecast={(id) => handleSelectSpot(id, true, true)}
+          <SwellForecastMap
+            days={referenceDays}
+            selectedDayIndex={safeDayIndex}
+            onSelectDayIndex={(idx) => setSelectedDayIndex(idx)}
+            theme={theme}
+            refreshSignal={mapRefreshSignal}
           />
         )}
 

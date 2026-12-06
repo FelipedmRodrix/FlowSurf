@@ -54,6 +54,13 @@
           overscroll-behavior: none;
         }
       }
+      @media (max-width: 767px) and (display-mode: standalone),
+             (max-width: 767px) and (display-mode: fullscreen) {
+        html, body, #root {
+          height: 100vh;
+          max-height: 100vh;
+        }
+      }
       h1, h2, h3, h4, .font-display {
         font-family: var(--font-display);
         text-wrap: balance;

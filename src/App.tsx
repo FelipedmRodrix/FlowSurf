@@ -175,9 +175,19 @@ export default function App() {
     return () => window.removeEventListener('resize', updateDateScrollArrows);
   }, [spotForecast, overviewForecasts, updateDateScrollArrows]);
 
-  // Sync exact live viewport height (--app-vh) on iOS Safari / standalone PWA so the bottom nav stays glued flush to the bottom edge
+  // Sync live viewport height (--app-vh) for mobile browsers; in iOS standalone PWA, use full 100vh so bottom nav sits flush above Home Indicator
   useEffect(() => {
+    const isStandalonePwa =
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      (window.navigator as {standalone?: boolean}).standalone === true;
+
     const syncViewportHeight = () => {
+      if (isStandalonePwa) {
+        // In iOS standalone + viewport-fit=cover, window.innerHeight excludes the status bar (~54px),
+        // leaving a gap at the bottom if applied; CSS 100vh fills the full glass edge-to-edge.
+        document.documentElement.style.removeProperty('--app-vh');
+        return;
+      }
       const h = Math.round(window.innerHeight);
       if (h > 200) {
         document.documentElement.style.setProperty('--app-vh', `${h}px`);
@@ -429,7 +439,8 @@ export default function App() {
   return (
     <div className="h-full overflow-hidden md:h-auto md:min-h-screen md:overflow-visible bg-[#f2ede4] dark:bg-[#18191c] text-zinc-900 dark:text-zinc-100 md:pb-12 flex flex-col transition-colors duration-150">
       {/* Top Bar following the strict 3-zone contract */}
-      <header className="shrink-0 md:sticky md:top-0 z-30 min-h-14 pt-[env(safe-area-inset-top)] bg-[#f7f3eb] dark:bg-[#1e2024] border-b border-[#ded6c6] dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between gap-8">
+      <header className="shrink-0 md:sticky md:top-0 z-30 pt-[env(safe-area-inset-top)] bg-[#f7f3eb] dark:bg-[#1e2024] border-b border-[#ded6c6] dark:border-zinc-800 px-4 sm:px-6">
+        <div className="h-12 md:h-14 flex items-center justify-between gap-8">
         {/* Zone 1: Brand icon + wordmark */}
         <a
           href="#inicio"
@@ -479,6 +490,7 @@ export default function App() {
         {/* Zone 3: 1 primary action */}
         <div className="flex items-center gap-2.5 shrink-0">
           <PWAInstallButton />
+        </div>
         </div>
       </header>
 
@@ -1334,11 +1346,11 @@ export default function App() {
       </footer>
       </div>
 
-      {/* Mobile Bottom Navigation Bar (native App-Shell flex child — NEVER floats over content on iOS Safari/PWA) */}
+      {/* Mobile Bottom Navigation Bar (native App-Shell flex child flush right above the iPhone Home Indicator) */}
       <nav
         aria-label="Navegação principal mobile"
         style={{
-          paddingBottom: 'max(0.375rem, calc(env(safe-area-inset-bottom) - 0.75rem))',
+          paddingBottom: 'max(0.25rem, calc(env(safe-area-inset-bottom) - 1rem))',
         }}
         className="md:hidden shrink-0 z-40 bg-[#f7f3eb] dark:bg-[#1e2024] border-t border-[#ded6c6] dark:border-zinc-800 grid grid-cols-3 items-center gap-1.5 px-3 pt-1 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]"
       >
